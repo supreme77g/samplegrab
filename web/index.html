@@ -222,7 +222,8 @@ h4{margin:4px 2px 6px;font-size:14px;color:var(--dim);font-weight:700;letter-spa
   <!-- ============ PROGRAM ============ -->
   <section class="view" id="v-pgm">
     <div class="row"><select id="pSel"></select><button class="fix" id="pNew">＋ New</button><button class="fix" id="pMore">More…</button></div>
-    <div class="row"><input type="text" id="pName" placeholder="Program name" autocapitalize="words" spellcheck="false"></div>
+    <div class="sub" style="margin-top:4px">Program name</div>
+    <div class="row" style="margin-top:4px"><input type="text" id="pName" placeholder="Name your program" autocapitalize="words" spellcheck="false" maxlength="32"><button class="fix" id="pRename">✎ Rename</button></div>
     <div class="banks">
       <button data-pbank="0" class="on">A</button><button data-pbank="1">B</button><button data-pbank="2">C</button><button data-pbank="3">D</button>
       <span class="info" id="pInfo"></span>
@@ -1174,7 +1175,8 @@ $("#libBack").onclick = () => { S.libFolder = null; renderLib(); };
 $("#libNew").onclick = async () => { const f = await newFolder(); if (f) { S.libFolder = f; renderLib(); } };
 $("#libToPgm").onclick = async () => {
   const list = await Lib.samples(S.libFolder); if (!list.length) return toast("This folder is empty", true);
-  newProgram(S.libFolder);
+  const name = await askProgName(S.libFolder); if (!name) return;
+  newProgram(name);
   list.slice(0, 64).forEach((r, i) => S.prog.pads[i] = r.id);
   await saveProg(); S.pFolder = S.libFolder; S.pSel = 0; S.pBank = 0;
   tab("pgm");
@@ -1299,8 +1301,18 @@ async function renderPBrowser() {
 $$("[data-pbank]").forEach(b => b.onclick = () => { S.pBank = +b.dataset.pbank; S.pSel = S.pBank * 16 + (S.pSel % 16); renderPPads(); });
 $("#pFolder").onchange = () => { S.pFolder = $("#pFolder").value; renderPBrowser(); };
 $("#pSel").onchange = async () => { const p = (await Lib.programs()).find(x => x.id === $("#pSel").value); if (p) { S.prog = p; S.prog.pads.length = PADS; S.pSel = 0; S.pBank = 0; renderPgm(); } };
-$("#pNew").onclick = async () => { const n = (await Lib.programs()).length + 1; newProgram("Program " + n); S.pSel = 0; S.pBank = 0; await renderPgm(); $("#pName").select(); };
-$("#pName").oninput = () => { S.prog.name = $("#pName").value; };
+$("#pNew").onclick = async () => {
+  const name = await askProgName("Program " + ((await Lib.programs()).length + 1)); if (!name) return;
+  newProgram(name); S.pSel = 0; S.pBank = 0; await saveProg(); await renderPgm();
+};
+let pNameT;
+$("#pName").oninput = () => {
+  S.prog.name = cleanName($("#pName").value) || "Program";
+  clearTimeout(pNameT); pNameT = setTimeout(async () => { await saveProg(); const o = $("#pSel").selectedOptions[0]; if (o) o.textContent = S.prog.name; }, 400);
+};
+$("#pName").addEventListener("keydown", e => { if (e.key === "Enter") $("#pName").blur(); });
+$("#pRename").onclick = () => { const i = $("#pName"); i.focus(); i.select(); };
+async function askProgName(suggest) { const n = cleanName(prompt("Name your program", suggest) || ""); return n || null; }
 $("#pName").onchange = async () => { S.prog.name = cleanName($("#pName").value) || "Program"; $("#pName").value = S.prog.name; await saveProg(); renderPgm(); };
 $("#pClear").onclick = async () => { S.prog.pads[S.pSel] = null; if (S.prog.saved) await saveProg(); renderPgm(); };
 $("#pFill").onclick = async () => {
@@ -1310,7 +1322,7 @@ $("#pFill").onclick = async () => {
   await saveProg(); renderPgm(); toast(k ? `Filled ${k} empty pads from ${S.pFolder}` : "No empty pads left from here");
 };
 $("#pMore").onclick = () => menu(S.prog.name, [
-  ["Copy this program", async () => { const p = JSON.parse(JSON.stringify(S.prog)); p.id = "p" + Date.now().toString(36); p.name = cleanName(p.name + " copy"); S.prog = p; await saveProg(); renderPgm(); }],
+  ["Copy this program", async () => { const p = JSON.parse(JSON.stringify(S.prog)); p.id = "p" + Date.now().toString(36); p.name = (await askProgName(p.name + " copy")) || cleanName(p.name + " copy"); S.prog = p; await saveProg(); renderPgm(); }],
   ["Clear all pads", async () => { if (confirm("Take every sample off the pads?")) { S.prog.pads.fill(null); await saveProg(); renderPgm(); } }],
   ["Delete program", async () => { if (confirm(`Delete program "${S.prog.name}"? The samples stay in your folders.`)) { await Lib.delProgram(S.prog.id); S.prog = null; renderPgm(); } }, "acc"],
 ]);
