@@ -18,10 +18,10 @@
 html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none}
 .app{max-width:640px;margin:0 auto;padding:8px 12px 28px}
-header{display:flex;align-items:center;gap:8px;padding:4px 0 10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 8px}
 .logo{font-weight:800;letter-spacing:.06em;font-size:16px;white-space:nowrap}.logo b{color:var(--acc)}
-.tabs{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin-left:auto;gap:2px}
-.tabs button{min-height:34px;padding:6px 11px;border:0;background:transparent;color:var(--dim);font-weight:700;font-size:13px;letter-spacing:.04em}
+.tabs{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;margin-bottom:6px}
+.tabs button{flex:1;min-height:36px;padding:6px 4px;border:0;background:transparent;color:var(--dim);font-weight:700;font-size:13px;letter-spacing:.04em}
 .tabs button.cur{background:#2a2a31;color:var(--txt)}
 .icon{min-width:40px;padding:6px 8px}
 button{font:inherit;color:inherit;background:#232329;border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -76,19 +76,37 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
 @keyframes sp{to{transform:rotate(360deg)}}
 .hint{color:var(--dim);font-size:13px;margin:4px 2px}
 .empty{color:var(--dim);text-align:center;padding:16px}
+.pad .sn{font-size:11px;line-height:1.15;color:var(--txt);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.pad.drop{border-style:dashed;border-color:var(--acc2)}
+.list{margin:6px 0}
+.srow{display:flex;gap:8px;align-items:center;padding:6px;border-radius:10px;border:1px solid var(--line);margin:5px 0;background:#1d1d22}
+.srow.cur{border-color:var(--acc2);background:#26200f}
+.srow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .meta{color:var(--dim);font-size:12px;flex:0 0 auto}
+.srow button{min-height:38px;padding:6px 10px;flex:0 0 auto}
+.srow input[type=text]{min-height:38px;padding:7px 10px;flex:1;width:auto;min-width:0}
+.srow input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:0 0 auto}
+.srow .pl{min-width:58px;font-weight:700;font-size:13px}
+.folder{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;border:1px solid var(--line);margin:6px 0;background:#1d1d22}
+.folder .ic{font-size:20px}
+.folder .nm{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:12px;color:var(--dim)}
+h4{margin:4px 2px 6px;font-size:14px;color:var(--dim);font-weight:700;letter-spacing:.04em}
 </style>
 </head>
 <body>
 <div class="app">
   <header>
     <div class="logo">SAMPLE<b>GRAB</b></div>
-    <nav class="tabs">
-      <button data-tab="grab" class="cur">GRAB</button>
-      <button data-tab="chop">CHOP</button>
-      <button data-tab="out">SAVE</button>
-    </nav>
     <button class="icon fix" id="btnSettings" aria-label="Settings">⚙︎</button>
   </header>
+  <nav class="tabs">
+    <button data-tab="grab" class="cur">GRAB</button>
+    <button data-tab="chop">CHOP</button>
+    <button data-tab="out">SAVE</button>
+    <button data-tab="lib">FOLDERS</button>
+    <button data-tab="pgm">PROGRAM</button>
+  </nav>
 
   <!-- ============ GRAB ============ -->
   <section class="view cur" id="v-grab">
@@ -160,25 +178,63 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
       <span class="info" id="chopCount">0 chops</span>
     </div>
     <div class="pads" id="pads"></div>
+    <div class="row"><button class="acc" id="btnToSave">Name &amp; save chops ▸</button></div>
     <p class="hint">Play it and hit TAP CHOP on each hit, or use Even slices / Find hits. Tap near a marker to select it, then drag or nudge it. Hit a pad to hear that chop.</p>
   </section>
 
   <!-- ============ SAVE ============ -->
   <section class="view" id="v-out">
     <div class="card">
-      <div class="sub">Name</div>
-      <input type="text" id="oName" placeholder="SoulChop" autocapitalize="words" spellcheck="false">
+      <div class="sub">Save to folder</div>
+      <div class="row" style="margin-top:4px"><select id="oFolder"></select><button class="fix" id="oNewFolder">＋ New</button></div>
+      <div class="sub" style="margin-top:6px">Name them all</div>
+      <div class="row" style="margin-top:4px"><input type="text" id="oName" placeholder="SoulChop" autocapitalize="words" spellcheck="false"><button class="fix" id="oApply">Apply</button></div>
+      <div class="hint">Gives every chop this name plus a number. Then tap a name below to change it, like HornStab or Vox Hey. ▶ plays it.</div>
+      <div class="list" id="oList"><div class="empty">Chop something first</div></div>
+      <label class="chk"><input type="checkbox" id="oFull"> Also save the whole part as one sample</label>
+      <button class="acc" id="btnAdd" style="width:100%">Add to folder</button>
+      <div class="hint" id="addHint"></div>
+    </div>
+    <div class="card">
+      <div class="sub">Other ways to save these chops</div>
       <label class="chk"><input type="checkbox" id="o44" checked> Convert to 44.1 kHz (MPC standard)</label>
       <label class="chk"><input type="checkbox" id="oFade" checked> Tiny fades so chops don't click</label>
-      <label class="chk"><input type="checkbox" id="oFull" checked> Also save the whole part as one sample</label>
-      <button class="acc" id="btnRender" style="width:100%">Render chops</button>
+      <div class="row"><button id="btnShare">Save WAVs to phone</button><button id="btnZip">Download ZIP</button></div>
+      <div class="hint" id="outHint">iPhone: "Save to Files" in the share sheet. Android: pick Files / Drive.</div>
     </div>
-    <div class="card" id="outCard" style="display:none">
-      <div class="title" id="outTitle"></div>
-      <div class="files" id="outFiles"></div>
-      <div class="row"><button class="acc" id="btnShare">Save WAVs to phone</button></div>
-      <div class="row"><button id="btnZip">Download ZIP</button><button id="btnPC">Send to PC</button></div>
-      <div class="hint" id="outHint">iPhone: "Save to Files" in the share sheet. Android: pick Files / Drive. "Send to PC" puts them in your SampleGrab chops folder.</div>
+  </section>
+
+  <!-- ============ FOLDERS ============ -->
+  <section class="view" id="v-lib">
+    <div id="libHome">
+      <div class="row"><button class="acc" id="libNew">＋ New folder</button></div>
+      <div id="libFolders"></div>
+      <div class="hint">Your sample folders live on this phone, so they work with the PC off. When the PC is on, they're copied to the SampleGrab "library" folder on your PC too.</div>
+    </div>
+    <div id="libOpen" style="display:none">
+      <div class="row"><button class="fix" id="libBack">‹ Folders</button><div class="title" id="libTitle" style="flex:1"></div></div>
+      <div class="row"><button class="acc" id="libToPgm">Make a program</button><button class="fix" id="libMore">More…</button></div>
+      <div class="badge" id="libCount"></div>
+      <div class="list" id="libSamples"></div>
+    </div>
+  </section>
+
+  <!-- ============ PROGRAM ============ -->
+  <section class="view" id="v-pgm">
+    <div class="row"><select id="pSel"></select><button class="fix" id="pNew">＋ New</button><button class="fix" id="pMore">More…</button></div>
+    <div class="row"><input type="text" id="pName" placeholder="Program name" autocapitalize="words" spellcheck="false"></div>
+    <div class="banks">
+      <button data-pbank="0" class="on">A</button><button data-pbank="1">B</button><button data-pbank="2">C</button><button data-pbank="3">D</button>
+      <span class="info" id="pInfo"></span>
+    </div>
+    <div class="pads" id="pPads"></div>
+    <div class="row"><button id="pClear">Clear pad</button><button id="pFill">Fill from folder</button></div>
+    <h4 id="pBrowseH">SAMPLES</h4>
+    <div class="row"><select id="pFolder"></select></div>
+    <div class="list" id="pSamples"></div>
+    <div class="card">
+      <div class="row"><button class="acc" id="pExport">Export for MPC</button><button id="pPC">Send to PC</button></div>
+      <div class="hint" id="pHint">Tap a pad, then tap a sample to hear it. Tap ⤵ to put it on the pad. The next pad gets picked for you, like on the MPC.</div>
     </div>
   </section>
 </div>
@@ -188,6 +244,13 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
   <h3>Your crate</h3>
   <div id="crateList"><div class="empty">Loading…</div></div>
   <div class="row"><button id="crateClose">Close</button></div>
+</div></div>
+
+<!-- action menu -->
+<div class="modal" id="mMenu"><div class="sheet">
+  <h3 id="menuTitle"></h3>
+  <div id="menuBtns"></div>
+  <div class="row"><button id="menuClose">Close</button></div>
 </div></div>
 
 <!-- settings / pin -->
@@ -479,6 +542,8 @@ function tab(name) {
   $$(".view").forEach(v => v.classList.toggle("cur", v.id === "v-" + name));
   if (name !== "grab" && isPlaying(wSrc)) stopWave();
   if (name === "out") prepOut();
+  if (name === "lib") renderLib();
+  if (name === "pgm") renderPgm();
   setTimeout(() => { wSrc.resize(); wChop.resize(); }, 0);
 }
 $$(".tabs button").forEach(b => b.onclick = () => tab(b.dataset.tab));
@@ -507,7 +572,7 @@ function updateButtons() {
   const has = !!wSrc.buf;
   ["#sHome", "#sPlay", "#sIn", "#sOut", "#sLoop", "#sZo", "#sZi", "#sZr", "#sClr", "#btnToChop"].forEach(id => $(id).disabled = !has);
   const hc = !!wChop.buf;
-  ["#cPlay", "#cTap", "#cZo", "#cZi", "#cSlice", "#cDetect", "#cClear"].forEach(id => $(id).disabled = !hc);
+  ["#cPlay", "#cTap", "#cZo", "#cZi", "#cSlice", "#cDetect", "#cClear", "#btnToSave"].forEach(id => $(id).disabled = !hc);
   const hm = hc && wChop.sel >= 0;
   ["#mL2", "#mL1", "#mR1", "#mR2", "#mDel"].forEach(id => $(id).disabled = !hm);
   $("#mLab").textContent = hm ? "Marker " + (wChop.sel + 2) : "No marker";
@@ -584,8 +649,14 @@ const PhoneCrate = {
   db() {
     if (this._db) return this._db;
     this._db = new Promise((res, rej) => {
-      const q = indexedDB.open("samplegrab", 1);
-      q.onupgradeneeded = () => q.result.createObjectStore("grabs", { keyPath: "id" });
+      const q = indexedDB.open("samplegrab", 2);
+      q.onupgradeneeded = () => {
+        const db = q.result, has = n => db.objectStoreNames.contains(n);
+        if (!has("grabs")) db.createObjectStore("grabs", { keyPath: "id" });
+        if (!has("samples")) db.createObjectStore("samples", { keyPath: "id" }).createIndex("folder", "folder");
+        if (!has("folders")) db.createObjectStore("folders", { keyPath: "name" });
+        if (!has("programs")) db.createObjectStore("programs", { keyPath: "id" });
+      };
       q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
     });
     return this._db;
@@ -657,11 +728,10 @@ function setPc(on) {
   if (on === true) { el.innerHTML = '<span style="color:var(--ok)">●</span> PC online, ready to grab'; }
   else if (on === false) { el.innerHTML = '<span style="color:#666">●</span> PC off: you can still chop grabs on this phone or open a File'; }
   else { el.innerHTML = '<span style="color:#666">●</span> Not connected. Tap ⚙︎ to enter your PIN'; }
-  const pcBtn = $("#btnPC"); if (pcBtn) pcBtn.disabled = on !== true;
 }
 async function checkPc() {
   if (!S.pin) return setPc(null);
-  try { await api("/api/ping", {}, 6000); setPc(true); }
+  try { await api("/api/ping", {}, 6000); setPc(true); autoSync(); }
   catch (e) { if (e.status === 401) { setPc(null); } else setPc(false); }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkPc(); });
@@ -720,7 +790,7 @@ $("#btnToChop").onclick = () => {
   const buf = c.createBuffer(nc, b - a, src.sampleRate);
   for (let ch = 0; ch < nc; ch++) buf.getChannelData(ch).set(src.getChannelData(ch).subarray(a, b));
   stopWave();
-  S.chop = buf; S.markers = []; S.bank = 0; S.selChop = -1; S.rendered = null;
+  S.chop = buf; S.markers = []; S.bank = 0; S.selChop = -1; S.rendered = null; S.names = []; S.keep = [];
   wChop.setBuffer(buf); wChop.markers = S.markers;
   tab("chop"); chopsChanged();
 };
@@ -852,10 +922,6 @@ function renderPads() {
 $$(".banks button").forEach(b => b.onclick = () => { S.bank = +b.dataset.bank; renderPads(); });
 
 /* ---------------- SAVE ---------------- */
-function prepOut() {
-  if (!S.chop) { $("#outCard").style.display = "none"; return; }
-  if (!S.rendered) $("#outCard").style.display = "none";
-}
 function wav(chans, sr) {
   const n = chans[0].length, nc = chans.length, bytes = n * nc * 2, buf = new ArrayBuffer(44 + bytes), v = new DataView(buf);
   const w4 = (o, s) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -881,62 +947,515 @@ function fades(parts, sr) {
   }
 }
 const safe = s => (s || "Sample").replace(/[^\w-]+/g, "").slice(0, 24) || "Sample";
+// sample names: letters, numbers, spaces, - and _ (what the MPC and every phone/PC can handle)
+const cleanName = s => (s || "").replace(/[^\w \-]+/g, "").replace(/\s+/g, " ").trim().slice(0, 32);
+function uniqueName(base, taken) {
+  let n = base, k = 2;
+  while (taken.has(n.toLowerCase())) n = base.slice(0, 29) + " " + k++;
+  taken.add(n.toLowerCase()); return n;
+}
+const secs = (frames, sr) => { const t = frames / sr; return t < 1 ? Math.round(t * 1000) + " ms" : t.toFixed(1) + " s"; };
 
-$("#btnRender").onclick = async () => {
+/* names + keep flags for the chops in CHOP */
+function syncNames() {
+  const n = nChops(), base = cleanName($("#oName").value) || shortName(S.title);
+  S.names = S.names || []; S.keep = S.keep || [];
+  for (let i = 0; i < n; i++) { if (!S.names[i]) S.names[i] = base + " " + pad2(i + 1); if (S.keep[i] == null) S.keep[i] = true; }
+  S.names.length = n; S.keep.length = n;
+}
+function prepOut() { syncNames(); renderOutList(); fillFolderSelect($("#oFolder"), localStorage.getItem("sg_folder")); }
+function renderOutList() {
+  const box = $("#oList"), n = nChops(); box.innerHTML = "";
+  if (!n) { box.innerHTML = '<div class="empty">Chop something first</div>'; $("#btnAdd").disabled = true; return; }
+  for (let i = 0; i < n; i++) {
+    const r = document.createElement("div"); r.className = "srow";
+    r.innerHTML = `<button class="pl">▶ ${"ABCD"[i >> 4]}${pad2((i % 16) + 1)}</button><input type="text" autocapitalize="words" spellcheck="false"><input type="checkbox">`;
+    const [b, inp, ck] = [r.children[0], r.children[1], r.children[2]];
+    inp.value = S.names[i]; ck.checked = S.keep[i];
+    b.onclick = () => playChop(i);
+    inp.oninput = () => { S.names[i] = inp.value; };
+    inp.onblur = () => { inp.value = S.names[i] = cleanName(inp.value) || "Chop " + pad2(i + 1); };
+    ck.onchange = () => { S.keep[i] = ck.checked; countAdd(); };
+    box.appendChild(r);
+  }
+  countAdd();
+}
+function countAdd() { const k = (S.keep || []).filter(Boolean).length + ($("#oFull").checked ? 1 : 0); $("#btnAdd").textContent = k ? `Add ${k} to folder` : "Add to folder"; $("#btnAdd").disabled = !k; }
+$("#oFull").onchange = countAdd;
+$("#oApply").onclick = () => {
+  const base = cleanName($("#oName").value) || shortName(S.title);
+  $("#oName").value = base; S.names = []; syncNames(); renderOutList();
+};
+$("#btnToSave").onclick = () => tab("out");
+
+// cut the kept chops into WAVs. opts: {to44, fade, full}
+async function renderChops(opts) {
+  let buf = S.chop; const srcSr = buf.sampleRate; let sr = srcSr;
+  if (opts.to44 && srcSr !== 44100) { buf = await resample(buf, 44100); sr = 44100; }
+  const ratio = sr / srcSr, b = bounds().map(x => Math.round(x * ratio)); b[b.length - 1] = buf.length;
+  const nc = Math.min(2, buf.numberOfChannels), chans = [];
+  for (let c = 0; c < nc; c++) chans.push(buf.getChannelData(c));
+  syncNames(); const out = [];
+  for (let i = 0; i < b.length - 1; i++) {
+    if (!S.keep[i]) continue;
+    const parts = chans.map(d => d.slice(b[i], b[i + 1]));
+    if (opts.fade) fades(parts, sr);
+    out.push({ name: cleanName(S.names[i]) || "Chop " + pad2(i + 1), wav: wav(parts, sr), frames: parts[0].length, sr, ch: nc });
+  }
+  if (opts.full) out.push({ name: (cleanName($("#oName").value) || shortName(S.title)) + " Full", wav: wav(chans.map(d => d.slice()), sr), frames: buf.length, sr, ch: nc });
+  return out;
+}
+function toFiles(list) { const taken = new Set(); return list.map(x => new File([x.wav], safeFile(uniqueName(x.name, taken)) + ".wav", { type: "audio/wav" })); }
+const safeFile = s => (s || "Sample").replace(/[^\w \-]+/g, "").trim() || "Sample";
+
+$("#oNewFolder").onclick = async () => { const f = await newFolder(); if (f) fillFolderSelect($("#oFolder"), f); };
+$("#oFolder").onchange = () => localStorage.setItem("sg_folder", $("#oFolder").value);
+
+$("#btnAdd").onclick = async () => {
   if (!S.chop) return toast("Chop something first", true);
-  const btn = $("#btnRender"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Rendering…';
+  let folder = $("#oFolder").value;
+  if (!folder) { folder = await newFolder(); if (!folder) return; }
+  localStorage.setItem("sg_folder", folder);
+  const btn = $("#btnAdd"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Saving…';
   try {
-    let buf = S.chop; const srcSr = buf.sampleRate; let sr = srcSr;
-    if ($("#o44").checked && srcSr !== 44100) { buf = await resample(buf, 44100); sr = 44100; }
-    const ratio = sr / srcSr, b = bounds().map(x => Math.round(x * ratio)); b[b.length - 1] = buf.length;
-    const nc = Math.min(2, buf.numberOfChannels), chans = [];
-    for (let c = 0; c < nc; c++) chans.push(buf.getChannelData(c));
-    const pre = safe($("#oName").value.trim() || shortName(S.title)), files = [];
-    for (let i = 0; i < b.length - 1; i++) {
-      const parts = chans.map(d => d.slice(b[i], b[i + 1]));
-      if ($("#oFade").checked) fades(parts, sr);
-      files.push(new File([wav(parts, sr)], `${pre}_${pad2(i + 1)}.wav`, { type: "audio/wav" }));
+    const list = await renderChops({ to44: true, fade: true, full: $("#oFull").checked });
+    const taken = new Set((await Lib.samples(folder)).map(r => r.name.toLowerCase()));
+    const now = Date.now();
+    for (let i = 0; i < list.length; i++) {
+      const x = list[i];
+      await Lib.putSample({ id: now.toString(36) + "-" + i + "-" + Math.random().toString(36).slice(2, 6), folder, name: uniqueName(x.name, taken),
+        wav: x.wav.buffer, frames: x.frames, sr: x.sr, ch: x.ch, created: now + i, from: S.title, synced: false });
     }
-    if ($("#oFull").checked) files.push(new File([wav(chans.map(d => d.slice()), sr)], `${pre}_Full.wav`, { type: "audio/wav" }));
-    S.rendered = { files, name: pre };
-    S.renderedZip = await makeZip(files);
-    $("#outTitle").textContent = `${files.length} files · ${(S.renderedZip.size / 1048576).toFixed(1)} MB · ${sr / 1000} kHz 16-bit`;
-    $("#outFiles").innerHTML = "";
-    files.forEach((f, i) => {
-      const d = document.createElement("div"); d.innerHTML = `<span></span><span></span>`;
-      d.children[0].textContent = f.name; d.children[1].textContent = i < b.length - 1 ? "Pad " + "ABCD"[i >> 4] + pad2((i % 16) + 1) : "";
-      $("#outFiles").appendChild(d);
-    });
-    $("#outCard").style.display = "block";
-    $("#btnPC").disabled = S.pc !== true;
-  } catch (e) { toast("Render failed: " + e.message, true); }
-  finally { btn.disabled = false; btn.textContent = "Render chops"; }
+    await Lib.touchFolder(folder);
+    $("#addHint").textContent = `Added ${list.length} to "${folder}". See them in FOLDERS.`;
+    toast(`Added ${list.length} to ${folder} ✓`);
+    autoSync();
+  } catch (e) { toast("Couldn't save: " + e.message, true); }
+  finally { btn.disabled = false; countAdd(); }
 };
 
 $("#btnShare").onclick = async () => {
-  const R = S.rendered; if (!R) return;
-  if (navigator.canShare && navigator.canShare({ files: R.files })) {
-    try { await navigator.share({ files: R.files, title: R.name }); return; }
+  if (!S.chop) return toast("Chop something first", true);
+  const files = toFiles(await renderChops({ to44: $("#o44").checked, fade: $("#oFade").checked, full: $("#oFull").checked }));
+  if (!files.length) return toast("Tick at least one chop", true);
+  const name = safe($("#oName").value || shortName(S.title));
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files, title: name }); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
-  download(S.renderedZip, R.name + ".zip");
+  download(await makeZip(files), name + ".zip");
   toast("Your phone can't share files here, so I downloaded a ZIP instead");
 };
-$("#btnZip").onclick = () => { if (S.rendered) download(S.renderedZip, S.rendered.name + ".zip"); };
-$("#btnPC").onclick = async () => {
-  const R = S.rendered; if (!R) return;
-  const btn = $("#btnPC"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Sending…';
-  try {
-    const r = await api("/api/save?project=" + encodeURIComponent(R.name), { method: "POST", headers: { "Content-Type": "application/zip" }, body: S.renderedZip }, 120000);
-    const j = await r.json();
-    $("#outHint").textContent = "Saved " + j.files.length + " files on your PC in: " + j.folder;
-    toast("Sent to PC ✓");
-  } catch (e) { if (e.offline) setPc(false); toast(e.offline ? "Your PC is off. Save to phone instead, then send later." : e.message, true); }
-  finally { btn.disabled = false; btn.textContent = "Send to PC"; }
+$("#btnZip").onclick = async () => {
+  if (!S.chop) return toast("Chop something first", true);
+  const files = toFiles(await renderChops({ to44: $("#o44").checked, fade: $("#oFade").checked, full: $("#oFull").checked }));
+  if (!files.length) return toast("Tick at least one chop", true);
+  download(await makeZip(files), safe($("#oName").value || shortName(S.title)) + ".zip");
 };
 function download(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/* ---------------- library: folders + samples kept on the phone ---------------- */
+const Lib = {
+  async tx(store, mode, fn) {
+    const db = await PhoneCrate.db();
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, mode), st = t.objectStore(store); let out;
+      const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  folders() { return this.tx("folders", "readonly", st => st.getAll()).then(a => (a || []).sort((x, y) => (y.updated || 0) - (x.updated || 0))); },
+  async addFolder(name) { const now = Date.now(); await this.tx("folders", "readwrite", st => st.put({ name, created: now, updated: now })); },
+  async touchFolder(name) { const f = await this.tx("folders", "readonly", st => st.get(name)) || { name, created: Date.now() }; f.updated = Date.now(); await this.tx("folders", "readwrite", st => st.put(f)); },
+  delFolderRec(name) { return this.tx("folders", "readwrite", st => st.delete(name)); },
+  count(folder) { return this.tx("samples", "readonly", st => st.index("folder").count(folder)); },
+  samples(folder) { return this.tx("samples", "readonly", st => st.index("folder").getAll(folder)).then(a => (a || []).sort((x, y) => x.created - y.created)); },
+  all() { return this.tx("samples", "readonly", st => st.getAll()).then(a => a || []); },
+  get(id) { return this.tx("samples", "readonly", st => st.get(id)); },
+  putSample(r) { metaCache = null; return this.tx("samples", "readwrite", st => st.put(r)); },
+  delSample(id) { metaCache = null; decoded.delete(id); return this.tx("samples", "readwrite", st => st.delete(id)); },
+  programs() { return this.tx("programs", "readonly", st => st.getAll()).then(a => (a || []).sort((x, y) => y.updated - x.updated)); },
+  putProgram(p) { return this.tx("programs", "readwrite", st => st.put(p)); },
+  delProgram(id) { return this.tx("programs", "readwrite", st => st.delete(id)); },
+};
+let metaCache = null;   // id -> sample record
+async function sampleMap() { if (!metaCache) { metaCache = new Map(); (await Lib.all()).forEach(r => metaCache.set(r.id, r)); } return metaCache; }
+
+const decoded = new Map();
+function sampleBuf(rec) { if (!decoded.has(rec.id)) decoded.set(rec.id, decode(rec.wav.slice(0))); return decoded.get(rec.id); }
+let preview = null;
+async function playSample(rec, el) {
+  try {
+    const buf = await sampleBuf(rec), c = ac();
+    if (preview) { try { preview.stop(); } catch (e) {} }
+    const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(); preview = s;
+    if (el) { el.classList.add("hit"); s.onended = () => el.classList.remove("hit"); }
+  } catch (e) { toast("Couldn't play that sample", true); }
+}
+
+async function newFolder(suggest) {
+  const raw = prompt("Name the new folder (e.g. Dec Soul Digs)", suggest || "");
+  const name = cleanName(raw || ""); if (!name) return null;
+  const have = (await Lib.folders()).find(f => f.name.toLowerCase() === name.toLowerCase());
+  if (!have) await Lib.addFolder(name);
+  return have ? have.name : name;
+}
+async function fillFolderSelect(sel, want) {
+  const fs = await Lib.folders(); sel.innerHTML = "";
+  if (!fs.length) { const o = document.createElement("option"); o.value = ""; o.textContent = "No folders yet, tap ＋ New"; sel.appendChild(o); return; }
+  for (const f of fs) { const o = document.createElement("option"); o.value = f.name; o.textContent = f.name; sel.appendChild(o); }
+  sel.value = fs.some(f => f.name === want) ? want : fs[0].name;
+}
+
+/* action sheet */
+function menu(title, items) {
+  $("#menuTitle").textContent = title; const box = $("#menuBtns"); box.innerHTML = "";
+  for (const [label, fn, cls] of items) {
+    const b = document.createElement("button"); b.textContent = label; b.style.width = "100%"; b.style.margin = "4px 0"; if (cls) b.className = cls;
+    b.onclick = () => { $("#mMenu").classList.remove("open"); fn(); }; box.appendChild(b);
+  }
+  $("#mMenu").classList.add("open");
+}
+$("#menuClose").onclick = () => $("#mMenu").classList.remove("open");
+
+/* FOLDERS tab */
+S.libFolder = null;
+async function renderLib() {
+  $("#libHome").style.display = S.libFolder ? "none" : "block";
+  $("#libOpen").style.display = S.libFolder ? "block" : "none";
+  if (!S.libFolder) {
+    const box = $("#libFolders"), fs = await Lib.folders(); box.innerHTML = "";
+    if (!fs.length) box.innerHTML = '<div class="empty">No folders yet. Make one here, or save chops from SAVE.</div>';
+    for (const f of fs) {
+      const d = document.createElement("div"); d.className = "folder";
+      d.innerHTML = `<span class="ic">📁</span><span class="nm"></span><span class="badge"></span>`;
+      d.children[1].textContent = f.name;
+      Lib.count(f.name).then(n => d.children[2].textContent = n + (n === 1 ? " sample" : " samples"));
+      d.onclick = () => { S.libFolder = f.name; renderLib(); };
+      box.appendChild(d);
+    }
+    return;
+  }
+  const list = await Lib.samples(S.libFolder), box = $("#libSamples");
+  $("#libTitle").textContent = "📁 " + S.libFolder;
+  const unsent = list.filter(r => !r.synced).length;
+  $("#libCount").textContent = list.length + (list.length === 1 ? " sample" : " samples") + (unsent ? ` · ${unsent} not on your PC yet` : list.length ? " · all on your PC" : "");
+  box.innerHTML = list.length ? "" : '<div class="empty">Empty. Save chops into this folder from SAVE.</div>';
+  for (const r of list) {
+    const row = document.createElement("div"); row.className = "srow";
+    row.innerHTML = `<button>▶</button><span class="nm"></span><span class="meta"></span><button>⋯</button>`;
+    row.children[1].textContent = r.name; row.children[2].textContent = secs(r.frames, r.sr);
+    row.children[0].onclick = () => playSample(r);
+    row.children[1].onclick = () => playSample(r);
+    row.children[3].onclick = () => menu(r.name, [
+      ["Rename", async () => {
+        const n = cleanName(prompt("New name", r.name) || ""); if (!n || n === r.name) return;
+        const taken = new Set(list.filter(x => x.id !== r.id).map(x => x.name.toLowerCase()));
+        r.name = uniqueName(n, taken); r.synced = false; await Lib.putSample(r); renderLib();
+      }],
+      ["Move to another folder", async () => {
+        const fs = (await Lib.folders()).filter(f => f.name !== r.folder);
+        menu("Move " + r.name + " to…", [...fs.map(f => [f.name, async () => { await moveSample(r, f.name); renderLib(); }]),
+          ["＋ New folder", async () => { const f = await newFolder(); if (f) { await moveSample(r, f); renderLib(); } }]]);
+      }],
+      ["Delete", async () => { if (confirm(`Delete "${r.name}" from this phone?`)) { await Lib.delSample(r.id); renderLib(); } }, "acc"],
+    ]);
+    box.appendChild(row);
+  }
+}
+async function moveSample(r, folder) {
+  const taken = new Set((await Lib.samples(folder)).map(x => x.name.toLowerCase()));
+  r.folder = folder; r.name = uniqueName(r.name, taken); r.synced = false; await Lib.putSample(r); await Lib.touchFolder(folder);
+}
+$("#libBack").onclick = () => { S.libFolder = null; renderLib(); };
+$("#libNew").onclick = async () => { const f = await newFolder(); if (f) { S.libFolder = f; renderLib(); } };
+$("#libToPgm").onclick = async () => {
+  const list = await Lib.samples(S.libFolder); if (!list.length) return toast("This folder is empty", true);
+  newProgram(S.libFolder);
+  list.slice(0, 64).forEach((r, i) => S.prog.pads[i] = r.id);
+  await saveProg(); S.pFolder = S.libFolder; S.pSel = 0; S.pBank = 0;
+  tab("pgm");
+  toast(list.length > 64 ? "First 64 samples put on pads A01–D16" : `${list.length} samples put on pads. Move them around if you want.`);
+};
+$("#libMore").onclick = () => {
+  const f = S.libFolder;
+  menu("📁 " + f, [
+    ["Send to PC", () => syncFolder(f, true)],
+    ["Download ZIP of this folder", async () => {
+      const list = await Lib.samples(f); if (!list.length) return toast("This folder is empty", true);
+      download(await makeZip(list.map(r => ({ name: safeFile(r.name) + ".wav", data: new Uint8Array(r.wav) }))), safeFile(f) + ".zip");
+    }],
+    ["Rename folder", async () => {
+      const n = cleanName(prompt("New folder name", f) || ""); if (!n || n === f) return;
+      if ((await Lib.folders()).some(x => x.name.toLowerCase() === n.toLowerCase())) return toast("There's already a folder called " + n, true);
+      await Lib.addFolder(n);
+      for (const r of await Lib.samples(f)) { r.folder = n; r.synced = false; await Lib.putSample(r); }
+      await Lib.delFolderRec(f); S.libFolder = n; renderLib();
+    }],
+    ["Delete folder", async () => {
+      const list = await Lib.samples(f);
+      if (!confirm(`Delete "${f}" and its ${list.length} samples from this phone? Copies already on your PC stay there.`)) return;
+      for (const r of list) await Lib.delSample(r.id);
+      await Lib.delFolderRec(f); S.libFolder = null; renderLib();
+    }, "acc"],
+  ]);
+};
+
+/* copy samples to the PC (library/<folder>/ on the PC) */
+async function syncFolder(folder, loud) {
+  const list = (await Lib.samples(folder)).filter(r => loud || !r.synced);
+  if (!list.length) { if (loud) toast("Nothing in this folder"); return 0; }
+  if (S.pc !== true && !loud) return 0;
+  try {
+    const zip = await makeZip(list.map(r => ({ name: safeFile(r.name) + ".wav", data: new Uint8Array(r.wav) })));
+    const j = await (await api("/api/library?folder=" + encodeURIComponent(folder), { method: "POST", headers: { "Content-Type": "application/zip" }, body: zip }, 180000)).json();
+    for (const r of list) { r.synced = true; await Lib.putSample(r); }
+    if (loud) toast(`Copied ${list.length} to your PC ✓`);
+    if (S.libFolder === folder && $("#v-lib").classList.contains("cur")) renderLib();
+    return list.length;
+  } catch (e) {
+    if (e.offline) setPc(false);
+    if (loud) toast(e.offline ? "Your PC is off. Samples stay safe on this phone and copy over when the PC is on." : e.message, true);
+    return 0;
+  }
+}
+let syncing = false;
+async function autoSync() {
+  if (syncing || S.pc !== true) return; syncing = true;
+  try { for (const f of await Lib.folders()) await syncFolder(f.name, false); } finally { syncing = false; }
+}
+
+/* ---------------- PROGRAM tab ---------------- */
+const PADS = 64;
+S.prog = null; S.pBank = 0; S.pSel = 0; S.pFolder = null; S.pPick = null;
+function newProgram(name) { S.prog = { id: "p" + Date.now().toString(36), name: cleanName(name) || "Program", pads: new Array(PADS).fill(null), updated: Date.now(), saved: false }; }
+async function saveProg() { S.prog.updated = Date.now(); S.prog.saved = true; await Lib.putProgram(S.prog); }
+const padLabel = i => "ABCD"[i >> 4] + pad2((i % 16) + 1);
+
+async function renderPgm() {
+  if (!S.prog) {
+    const ps = await Lib.programs();
+    if (ps.length) { S.prog = ps.find(p => p.id === localStorage.getItem("sg_prog")) || ps[0]; S.prog.pads.length = PADS; }
+    else newProgram("Program 1");
+  }
+  localStorage.setItem("sg_prog", S.prog.id);
+  // program picker
+  const ps = await Lib.programs(), sel = $("#pSel"); sel.innerHTML = "";
+  const list = ps.some(p => p.id === S.prog.id) ? ps : [S.prog, ...ps];
+  for (const p of list) { const o = document.createElement("option"); o.value = p.id; o.textContent = p.name + (p.saved === false ? " (new)" : ""); sel.appendChild(o); }
+  sel.value = S.prog.id;
+  if (document.activeElement !== $("#pName")) $("#pName").value = S.prog.name;
+  await renderPPads();
+  // browser
+  const fs = await Lib.folders(), fsel = $("#pFolder"); fsel.innerHTML = "";
+  if (!fs.length) { fsel.innerHTML = '<option value="">No folders yet</option>'; $("#pSamples").innerHTML = '<div class="empty">Save some chops into a folder first (SAVE tab).</div>'; return; }
+  for (const f of fs) { const o = document.createElement("option"); o.value = f.name; o.textContent = "📁 " + f.name; fsel.appendChild(o); }
+  if (!fs.some(f => f.name === S.pFolder)) S.pFolder = localStorage.getItem("sg_folder") && fs.some(f => f.name === localStorage.getItem("sg_folder")) ? localStorage.getItem("sg_folder") : fs[0].name;
+  fsel.value = S.pFolder;
+  await renderPBrowser();
+}
+async function renderPPads() {
+  const map = await sampleMap(), wrap = $("#pPads"); wrap.innerHTML = "";
+  $$("[data-pbank]").forEach(b => b.classList.toggle("on", +b.dataset.pbank === S.pBank));
+  const used = S.prog.pads.filter(id => id && map.has(id)).length;
+  $("#pInfo").textContent = used + " of 64 pads";
+  $("#pBrowseH").textContent = "SAMPLES · tap ⤵ to put on " + padLabel(S.pSel);
+  [13, 14, 15, 16, 9, 10, 11, 12, 5, 6, 7, 8, 1, 2, 3, 4].forEach(p => {
+    const i = S.pBank * 16 + p - 1, id = S.prog.pads[i], r = id && map.get(id), d = document.createElement("div");
+    d.className = "pad" + (r ? " has" : "") + (i === S.pSel ? " sel" : "");
+    d.innerHTML = `<span class="n">${padLabel(i)}</span><span class="sn"></span>`;
+    if (r) d.querySelector(".sn").textContent = r.name;
+    d.addEventListener("pointerdown", e => {
+      e.preventDefault(); S.pSel = i;
+      $$("#pPads .pad.sel").forEach(x => x.classList.remove("sel")); d.classList.add("sel");
+      $("#pBrowseH").textContent = "SAMPLES · tap ⤵ to put on " + padLabel(i);
+      if (r) playSample(r, d);
+    });
+    wrap.appendChild(d);
+  });
+}
+async function renderPBrowser() {
+  const box = $("#pSamples"), list = await Lib.samples(S.pFolder); box.innerHTML = "";
+  if (!list.length) { box.innerHTML = '<div class="empty">This folder is empty.</div>'; return; }
+  const onPads = new Set(S.prog.pads.filter(Boolean));
+  for (const r of list) {
+    const row = document.createElement("div"); row.className = "srow" + (S.pPick === r.id ? " cur" : "");
+    row.innerHTML = `<span class="nm"></span><span class="meta"></span><button class="acc">⤵</button>`;
+    row.children[0].textContent = (onPads.has(r.id) ? "● " : "") + r.name; row.children[1].textContent = secs(r.frames, r.sr);
+    row.onclick = () => { S.pPick = r.id; $$("#pSamples .srow.cur").forEach(x => x.classList.remove("cur")); row.classList.add("cur"); playSample(r); };
+    row.children[2].onclick = async e => {
+      e.stopPropagation();
+      const i = S.pSel; S.prog.pads[i] = r.id; await saveProg();
+      if (S.pSel < PADS - 1) { S.pSel++; S.pBank = S.pSel >> 4; }
+      toast(r.name + " → " + padLabel(i));
+      await renderPgm();
+    };
+    box.appendChild(row);
+  }
+}
+$$("[data-pbank]").forEach(b => b.onclick = () => { S.pBank = +b.dataset.pbank; S.pSel = S.pBank * 16 + (S.pSel % 16); renderPPads(); });
+$("#pFolder").onchange = () => { S.pFolder = $("#pFolder").value; renderPBrowser(); };
+$("#pSel").onchange = async () => { const p = (await Lib.programs()).find(x => x.id === $("#pSel").value); if (p) { S.prog = p; S.prog.pads.length = PADS; S.pSel = 0; S.pBank = 0; renderPgm(); } };
+$("#pNew").onclick = async () => { const n = (await Lib.programs()).length + 1; newProgram("Program " + n); S.pSel = 0; S.pBank = 0; await renderPgm(); $("#pName").select(); };
+$("#pName").oninput = () => { S.prog.name = $("#pName").value; };
+$("#pName").onchange = async () => { S.prog.name = cleanName($("#pName").value) || "Program"; $("#pName").value = S.prog.name; await saveProg(); renderPgm(); };
+$("#pClear").onclick = async () => { S.prog.pads[S.pSel] = null; if (S.prog.saved) await saveProg(); renderPgm(); };
+$("#pFill").onclick = async () => {
+  const list = await Lib.samples(S.pFolder); if (!list.length) return toast("Pick a folder with samples", true);
+  let i = S.pSel, k = 0;
+  for (const r of list) { while (i < PADS && S.prog.pads[i]) i++; if (i >= PADS) break; S.prog.pads[i++] = r.id; k++; }
+  await saveProg(); renderPgm(); toast(k ? `Filled ${k} empty pads from ${S.pFolder}` : "No empty pads left from here");
+};
+$("#pMore").onclick = () => menu(S.prog.name, [
+  ["Copy this program", async () => { const p = JSON.parse(JSON.stringify(S.prog)); p.id = "p" + Date.now().toString(36); p.name = cleanName(p.name + " copy"); S.prog = p; await saveProg(); renderPgm(); }],
+  ["Clear all pads", async () => { if (confirm("Take every sample off the pads?")) { S.prog.pads.fill(null); await saveProg(); renderPgm(); } }],
+  ["Delete program", async () => { if (confirm(`Delete program "${S.prog.name}"? The samples stay in your folders.`)) { await Lib.delProgram(S.prog.id); S.prog = null; renderPgm(); } }, "acc"],
+]);
+
+/* program export: <Name>/<Name>.xpm + WAVs + <Name>.mpa.json (for Supreme MPA) */
+async function programFiles() {
+  const map = await sampleMap(), name = safeFile(S.prog.name), taken = new Set(), pads = [], files = [];
+  S.prog.pads.forEach((id, i) => {
+    const r = id && map.get(id); if (!r) return;
+    let fname = [...pads].find(p => p.id === id)?.file;  // same sample on two pads: one file
+    if (!fname) { fname = uniqueName(safeFile(r.name), taken); files.push({ path: `${name}/${fname}.wav`, data: new Uint8Array(r.wav) }); }
+    pads.push({ i, id, file: fname, frames: r.frames });
+  });
+  if (!pads.length) throw new Error("Put some samples on the pads first");
+  files.unshift({ path: `${name}/${name}.xpm`, data: new TextEncoder().encode(makeXpm(name, pads)) });
+  files.push({ path: `${name}/${name}_mpa.json`, data: new TextEncoder().encode(JSON.stringify({
+    format: "samplegrab-program", version: 1, name: S.prog.name, created: new Date().toISOString(),
+    pads: pads.map(p => ({ pad: padLabel(p.i), index: p.i, sample: p.file + ".wav", name: map.get(p.id).name })),
+  }, null, 1)) });
+  return { name, files, count: pads.length };
+}
+$("#pExport").onclick = async () => {
+  try {
+    const P = await programFiles();
+    download(await makeZip(P.files), P.name + ".zip");
+    $("#pHint").innerHTML = `Downloaded <b>${P.name}.zip</b> (${P.count} pads). Unzip it, then copy the <b>${P.name}</b> folder onto your SD card. On the MPC X, open it in the Browser and load <b>${P.name}.xpm</b>.`;
+  } catch (e) { toast(e.message, true); }
+};
+$("#pPC").onclick = async () => {
+  const btn = $("#pPC");
+  try {
+    const P = await programFiles();
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Sending…';
+    const j = await (await api("/api/program?name=" + encodeURIComponent(P.name), { method: "POST", headers: { "Content-Type": "application/zip" }, body: await makeZip(P.files) }, 180000)).json();
+    $("#pHint").innerHTML = "Saved on your PC in:<br><b></b><br>Copy that folder onto your SD card for the MPC X.";
+    $("#pHint b").textContent = j.folder; toast("Program sent to PC ✓");
+  } catch (e) { if (e.offline) setPc(false); toast(e.offline ? "Your PC is off. Use Export for MPC instead." : e.message, true); }
+  finally { btn.disabled = false; btn.textContent = "Send to PC"; }
+};
+
+/* MPC drum program (.xpm, MPC 2.x). Instrument N = pad N (A01 = 1 … D16 = 64). */
+function makeXpm(name, pads) {
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const f6 = x => x.toFixed(6), byPad = new Map(pads.map(p => [p.i + 1, p]));
+  // classic MPC notes on bank A, then the rest of 35-98, then everything else
+  const A = [37, 36, 42, 82, 40, 38, 46, 44, 48, 47, 45, 43, 49, 55, 51, 53];
+  const notes = [...A]; for (let n = 35; n <= 98; n++) if (!notes.includes(n)) notes.push(n);
+  for (let n = 0; n <= 127; n++) if (!notes.includes(n)) notes.push(n);
+  const layer = (k, p) => `          <Layer number="${k}">
+            <Active>True</Active>
+            <Volume>1.000000</Volume>
+            <Pan>0.500000</Pan>
+            <Pitch>0.000000</Pitch>
+            <TuneCoarse>0</TuneCoarse>
+            <TuneFine>0</TuneFine>
+            <VelStart>0</VelStart>
+            <VelEnd>127</VelEnd>
+            <SampleStart>0</SampleStart>
+            <SampleEnd>${p ? p.frames : 0}</SampleEnd>
+            <LoopStart>0</LoopStart>
+            <LoopEnd>0</LoopEnd>
+            <LoopCrossfadeLength>0</LoopCrossfadeLength>
+            <LoopTune>0</LoopTune>
+            <RootNote>0</RootNote>
+            <KeyTrack>False</KeyTrack>
+            ${p ? `<SampleName>${esc(p.file)}</SampleName>` : "<SampleName/>"}
+            <PitchRandom>0.000000</PitchRandom>
+            <VolumeRandom>0.000000</VolumeRandom>
+            <PanRandom>0.000000</PanRandom>
+            <OffsetRandom>0.000000</OffsetRandom>
+            <SampleFile/>
+            <SliceIndex>128</SliceIndex>
+            <Direction>0</Direction>
+            <Offset>0</Offset>
+            <SliceStart>0</SliceStart>
+            <SliceEnd>${p ? p.frames : 0}</SliceEnd>
+            <SliceLoopStart>0</SliceLoopStart>
+            <SliceLoop>0</SliceLoop>
+            <SliceLoopCrossFadeLength>0</SliceLoopCrossFadeLength>
+            <SliceTailPosition>0.500000</SliceTailPosition>
+            <SliceTailLength>0.000000</SliceTailLength>
+          </Layer>`;
+  const inst = n => { const p = byPad.get(n); return `      <Instrument number="${n}">
+        <Volume>${f6(0.707946)}</Volume>
+        <Mute>False</Mute>
+        <Solo>False</Solo>
+        <Pan>0.500000</Pan>
+        <TuneCoarse>0</TuneCoarse>
+        <TuneFine>0</TuneFine>
+        <Mono>False</Mono>
+        <Polyphony>16</Polyphony>
+        <LowNote>0</LowNote>
+        <HighNote>127</HighNote>
+        <IgnoreBaseNote>False</IgnoreBaseNote>
+        <ZonePlay>1</ZonePlay>
+        <MuteGroup>0</MuteGroup>
+        <TriggerMode>0</TriggerMode>
+        <VolumeAttack>0.000000</VolumeAttack>
+        <VolumeDecay>0.050000</VolumeDecay>
+        <VolumeSustain>1.000000</VolumeSustain>
+        <VolumeRelease>0.000000</VolumeRelease>
+        <Layers>
+${layer(1, p)}
+${layer(2, null)}
+${layer(3, null)}
+${layer(4, null)}
+        </Layers>
+      </Instrument>`; };
+  const ins = [], pn = [], pg = [];
+  for (let n = 1; n <= 128; n++) {
+    ins.push(inst(n));
+    pn.push(`      <PadNote number="${n}">\n        <Note>${notes[n - 1]}</Note>\n      </PadNote>`);
+    pg.push(`      <PadGroup number="${n}">\n        <Group>0</Group>\n      </PadGroup>`);
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<MPCVObject>
+  <Version>
+    <File_Version>2.1</File_Version>
+    <Application>MPC-V</Application>
+    <Application_Version>2.10.0.0</Application_Version>
+    <Platform>Linux</Platform>
+  </Version>
+  <Program type="Drum">
+    <ProgramName>${esc(name)}</ProgramName>
+    <Volume>${f6(0.707946)}</Volume>
+    <Mute>False</Mute>
+    <Solo>False</Solo>
+    <Pan>0.500000</Pan>
+    <Pitch>0.000000</Pitch>
+    <TuneCoarse>0</TuneCoarse>
+    <TuneFine>0</TuneFine>
+    <Mono>False</Mono>
+    <Program_Polyphony>0</Program_Polyphony>
+    <Instruments>
+${ins.join("\n")}
+    </Instruments>
+    <PadNoteMap>
+${pn.join("\n")}
+    </PadNoteMap>
+    <PadGroupMap>
+${pg.join("\n")}
+    </PadGroupMap>
+  </Program>
+</MPCVObject>
+`;
 }
 
 /* zip (store, no compression - WAVs barely compress anyway) */
@@ -946,7 +1465,7 @@ async function makeZip(files) {
   const enc = new TextEncoder(), parts = [], central = []; let off = 0;
   const d = new Date(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
   for (const f of files) {
-    const data = new Uint8Array(await f.arrayBuffer()), name = enc.encode(f.name), crc = crc32(data);
+    const data = f.data ? f.data : new Uint8Array(await f.arrayBuffer()), name = enc.encode(f.path || f.name), crc = crc32(data);
     const h = new DataView(new ArrayBuffer(30));
     h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
     h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true);

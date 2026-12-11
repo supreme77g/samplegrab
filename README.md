@@ -61,10 +61,26 @@ On the same Wi-Fi only, `http://<your-PC-IP>:8787` also works. You lose the shar
 - Tap near a marker to select it. Drag it, nudge it with ◀ ▶ (fine) or ◀◀ ▶▶ (10 ms), or **Del** it.
 - The pads use the MPC layout (A01 at the bottom left), with up to 64 chops across banks A–D.
 
+- Tap **Name & save chops** when you're done.
+
 **SAVE**
-- Name it, then hit **Render chops**. You get `Name_01.wav`, `Name_02.wav` and so on in pad order, at 16-bit and 44.1 kHz.
-- **Save WAVs to phone** opens the share sheet. On iPhone choose "Save to Files"; on Android choose Files.
-- **Send to PC** drops the WAVs into `SampleGrab Data\chops\Name\`, ready to drag into the MPC software.
+- Pick a folder (or **＋ New**), like "Dec Soul Digs". Folders build up over time from many YouTube grabs.
+- **Name them all** gives every chop a base name plus a number. Then tap any name to change it (HornStab, Vox Hey…). ▶ plays it, and untick the ones you don't want.
+- **Add to folder** saves them on the phone as 16-bit, 44.1 kHz WAVs with tiny fades.
+- **Other ways** still lets you share the WAVs or download a ZIP without using folders.
+
+**FOLDERS**
+- Your sample folders live on the phone, so they work with the PC off.
+- When the PC is on, new samples copy over to `SampleGrab Data\library\<Folder>\` automatically.
+- Tap a folder to play, rename, move or delete samples. **More…** sends the folder to the PC, downloads it as a ZIP, or renames/deletes it.
+- **Make a program** puts the folder's samples on pads A01 onward and opens PROGRAM.
+
+**PROGRAM**
+- Tap a pad, tap samples to hear them, and tap ⤵ to put one on the pad. The next pad gets picked for you. Samples can come from any folder.
+- **Fill from folder** fills the empty pads from the selected pad onward. **Clear pad** takes a sample off.
+- Programs save on the phone as you go. Use the picker to switch, **＋ New** to start another, **More…** to copy or delete.
+- **Export for MPC** downloads `Name.zip`: a `Name` folder with `Name.xpm` (MPC 2.x drum program), the WAVs, and `Name_mpa.json` (for Supreme MPA). Unzip it, copy the folder to the SD card, and load `Name.xpm` from the MPC Browser.
+- **Send to PC** puts the same folder in `SampleGrab Data\programs\Name\`, ready to copy onto the SD card.
 
 ## Troubleshooting
 

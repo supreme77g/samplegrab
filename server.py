@@ -32,11 +32,13 @@ WEB_DIR = HERE / "web"
 DATA_DIR = Path(os.environ.get("SAMPLEGRAB_DATA", HERE / "SampleGrab Data")).resolve()
 CRATE_DIR = DATA_DIR / "crate"          # full grabbed tracks
 CHOPS_DIR = DATA_DIR / "chops"          # chops sent from the phone, one folder per project
+LIBRARY_DIR = DATA_DIR / "library"      # your sample folders, copied from the phone
+PROGRAMS_DIR = DATA_DIR / "programs"    # MPC programs (.xpm + WAVs), ready to copy to the SD card
 PORT = int(os.environ.get("SAMPLEGRAB_PORT", "8787"))
 PIN_FILE = DATA_DIR / "pin.txt"
 MAX_UPLOAD = 500 * 1024 * 1024          # 500 MB cap for chop uploads
 
-for d in (CRATE_DIR, CHOPS_DIR):
+for d in (CRATE_DIR, CHOPS_DIR, LIBRARY_DIR, PROGRAMS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 
@@ -143,9 +145,9 @@ def crate_list() -> list:
     return items
 
 
-def save_chops(project: str, body: bytes) -> dict:
+def save_chops(project: str, body: bytes, root: Path = CHOPS_DIR) -> dict:
     project = safe_name(project, "chops")
-    dest = CHOPS_DIR / project
+    dest = root / project
     dest.mkdir(parents=True, exist_ok=True)
     saved = []
     with zipfile.ZipFile(io.BytesIO(body)) as z:
@@ -263,6 +265,10 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/save":
                 project = q.get("project", ["chops"])[0]
                 return self._json(200, save_chops(project, self._body()))
+            if u.path == "/api/library":
+                return self._json(200, save_chops(q.get("folder", ["Samples"])[0], self._body(), LIBRARY_DIR))
+            if u.path == "/api/program":
+                return self._json(200, save_chops(q.get("name", ["Program"])[0], self._body(), PROGRAMS_DIR))
             return self._json(404, {"error": "Unknown"})
         except Exception as e:  # keep messages readable on the phone
             msg = str(e)
@@ -279,6 +285,8 @@ def main():
     print(f"  Your PIN:        {PIN}      (change it in {PIN_FILE})")
     print(f"  Crate folder:    {CRATE_DIR}")
     print(f"  Chops folder:    {CHOPS_DIR}")
+    print(f"  Sample folders:  {LIBRARY_DIR}")
+    print(f"  MPC programs:    {PROGRAMS_DIR}")
     print("  Phone: open your Cloudflare Tunnel address (see README)")
     print("  Stop with Ctrl+C")
     print("=" * 56)
