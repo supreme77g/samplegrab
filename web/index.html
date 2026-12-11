@@ -93,7 +93,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--acc)}
   <!-- ============ GRAB ============ -->
   <section class="view cur" id="v-grab">
     <div class="row">
-      <input type="url" id="url" placeholder="Paste a YouTube link" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input type="text" inputmode="url" id="url" placeholder="Paste a YouTube link" autocomplete="off" autocapitalize="off" spellcheck="false">
     </div>
     <div class="row">
       <button class="fix" id="btnPaste">Paste</button>
@@ -544,6 +544,7 @@ async function grabUrl() {
     const r = await api("/api/grab", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: m[0] }) }, 180000);
     setPc(true);
     const meta = await r.json();
+    $("#url").value = meta.source || m[0];
     await loadFromCrate(meta);
   } catch (e) {
     status("");
@@ -969,7 +970,10 @@ async function makeZip(files) {
 updateButtons(); renderPads();
 (function start() {
   const q = new URLSearchParams(location.search);
-  const shared = q.get("url") || ((q.get("text") || "").match(/https?:\/\/\S+/) || [])[0];
+  // Look in every shared field for a link that isn't this app's own address.
+  const links = ["url", "text", "title"].flatMap(k => (q.get(k) || "").match(/https?:\/\/\S+/g) || [])
+    .filter(l => { try { return new URL(l).host !== location.host; } catch (e) { return false; } });
+  const shared = links[0];
   if (shared) { $("#url").value = shared; history.replaceState(null, "", "/"); }
   setPc(null);
   if (!S.pin) openSettings();
