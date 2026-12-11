@@ -1,7 +1,7 @@
 // Keeps the app on the phone so it opens fast, even with a weak signal.
 // Only the app's own files are cached; calls to your PC always go to the network.
-const CACHE = "samplegrab-v2";
-const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+const CACHE = "samplegrab-v3";
+const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-192.png", "/icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
