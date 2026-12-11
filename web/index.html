@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e0e10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SampleGrab">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>SampleGrab</title>
+<style>
+:root{--bg:#0e0e10;--panel:#17171b;--line:#2a2a31;--txt:#ececf1;--dim:#8b8b96;--acc:#ff4b2b;--acc2:#ffb020;--ok:#3ddc84}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none}
+.app{max-width:640px;margin:0 auto;padding:8px 12px 28px}
+header{display:flex;align-items:center;gap:8px;padding:4px 0 10px}
+.logo{font-weight:800;letter-spacing:.06em;font-size:16px;white-space:nowrap}.logo b{color:var(--acc)}
+.tabs{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin-left:auto;gap:2px}
+.tabs button{min-height:34px;padding:6px 11px;border:0;background:transparent;color:var(--dim);font-weight:700;font-size:13px;letter-spacing:.04em}
+.tabs button.cur{background:#2a2a31;color:var(--txt)}
+.icon{min-width:40px;padding:6px 8px}
+button{font:inherit;color:inherit;background:#232329;border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
+button:active{filter:brightness(1.3)}
+button.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.on{background:#3a2a12;border-color:var(--acc2);color:var(--acc2)}
+button:disabled{opacity:.35;pointer-events:none}
+input[type=text],input[type=url],input[type=password],input[type=tel],select{font:inherit;font-size:16px;color:var(--txt);background:#0a0a0c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc)}
+label.chk{display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--txt)}
+label.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.row>*{flex:1;min-width:0}
+.row>.fix{flex:0 0 auto}
+.view{display:none}.view.cur{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+.title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--dim);font-size:13px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.wave{position:relative;height:170px;background:#0a0a0c;border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none}
+.wave.small{height:150px}
+.wave canvas{display:block;width:100%;height:100%}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dim);padding:6px 2px 0}
+.tap{font-size:18px;letter-spacing:.1em}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.pad{aspect-ratio:1.1;border-radius:10px;background:linear-gradient(#2b2b31,#1e1e23);border:1px solid #34343b;display:flex;flex-direction:column;justify-content:space-between;padding:6px 7px;font-size:12px;color:#55555f;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .12s}
+.pad .n{font-weight:700}
+.pad.has{color:var(--txt)}
+.pad.has .l{color:var(--dim)}
+.pad.sel{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2) inset}
+.pad.hit{background:radial-gradient(circle at 50% 45%,#ff7a4d,#c2341a 80%);color:#fff;transition:none}
+.pad.hit .l{color:#ffe1d6}
+.banks{display:flex;gap:6px;align-items:center;margin-top:10px}
+.banks button{flex:0 0 46px;font-weight:800}
+.banks .info{margin-left:auto;color:var(--dim);font-size:13px}
+.edit{display:flex;gap:6px;align-items:center}
+.edit button{flex:1;padding:8px 4px}
+.edit .lab{flex:0 0 auto;font-size:13px;color:var(--dim);min-width:64px}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#26262d;border:1px solid #3a3a43;color:var(--txt);padding:10px 14px;border-radius:12px;max-width:92vw;opacity:0;transition:.2s;pointer-events:none;z-index:50;font-size:14px;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{border-color:var(--acc);color:#ffd0c6}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:40}
+.modal.open{display:flex}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:85vh;overflow:auto;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:2px 0 10px;font-size:17px}
+.item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;border:1px solid var(--line);margin:6px 0;background:#1d1d22}
+.item img{width:64px;height:40px;object-fit:cover;border-radius:6px;background:#000;flex:0 0 auto}
+.item div{min-width:0;flex:1}
+.files{max-height:220px;overflow:auto;font-size:13px;color:var(--dim);margin:6px 0}
+.files div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #222}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hint{color:var(--dim);font-size:13px;margin:4px 2px}
+.empty{color:var(--dim);text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">SAMPLE<b>GRAB</b></div>
+    <nav class="tabs">
+      <button data-tab="grab" class="cur">GRAB</button>
+      <button data-tab="chop">CHOP</button>
+      <button data-tab="out">SAVE</button>
+    </nav>
+    <button class="icon fix" id="btnSettings" aria-label="Settings">⚙︎</button>
+  </header>
+
+  <!-- ============ GRAB ============ -->
+  <section class="view cur" id="v-grab">
+    <div class="row">
+      <input type="url" id="url" placeholder="Paste a YouTube link" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="row">
+      <button class="fix" id="btnPaste">Paste</button>
+      <button class="acc" id="btnGrab">Grab</button>
+      <button class="fix" id="btnCrate">Crate</button>
+      <button class="fix" id="btnFile">File</button>
+      <input type="file" id="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.aif,.aiff,.flac" hidden>
+    </div>
+    <div id="pcState" class="hint"></div>
+    <div id="status" class="hint"></div>
+
+    <div class="card">
+      <div class="title" id="srcTitle">No sample loaded</div>
+      <div class="sub" id="srcSub">Grab a link, pick from your crate, or open a file</div>
+    </div>
+
+    <div class="wave" id="wSrc"><canvas></canvas></div>
+    <div class="bar mono"><span id="srcTime">0:00.0</span><span id="srcRegion">Set IN / OUT around the part you want</span></div>
+
+    <div class="row">
+      <button class="fix" id="sHome" aria-label="Back to start">⏮</button>
+      <button id="sPlay">▶ Play</button>
+      <button id="sIn">IN</button>
+      <button id="sOut">OUT</button>
+      <button class="fix" id="sLoop">Loop</button>
+    </div>
+    <div class="row">
+      <button id="sZo">－ Zoom</button>
+      <button id="sZi">＋ Zoom</button>
+      <button id="sZr">Fit IN/OUT</button>
+      <button class="fix" id="sClr" aria-label="Clear IN/OUT">✕</button>
+    </div>
+    <div class="row"><button class="acc" id="btnToChop">Chop this part ▸</button></div>
+    <p class="hint">Tip: hit IN and OUT while it's playing to catch the part, like recording it in. Pinch or use the zoom buttons for detail. Drag the IN/OUT flags to fine tune.</p>
+  </section>
+
+  <!-- ============ CHOP ============ -->
+  <section class="view" id="v-chop">
+    <div class="wave small" id="wChop"><canvas></canvas></div>
+    <div class="bar mono"><span id="chopTime">0:00.0</span><span id="chopInfo">No sample yet</span></div>
+
+    <div class="row">
+      <button class="fix" id="cPlay">▶</button>
+      <button class="acc tap" id="cTap">TAP CHOP</button>
+      <button class="fix" id="cZo">－</button>
+      <button class="fix" id="cZi">＋</button>
+    </div>
+    <div class="row">
+      <select id="cN" class="fix" style="width:78px"><option>2</option><option>4</option><option selected>8</option><option>16</option><option>32</option></select>
+      <button id="cSlice">Even slices</button>
+      <button id="cDetect">Find hits</button>
+      <button class="fix" id="cClear">Clear</button>
+    </div>
+    <div class="row" style="margin-top:0">
+      <span class="sub fix">Hit sensitivity</span><input type="range" id="cSens" min="1" max="10" value="5">
+    </div>
+    <div class="edit">
+      <span class="lab" id="mLab">No marker</span>
+      <button id="mL2">◀◀</button><button id="mL1">◀</button><button id="mR1">▶</button><button id="mR2">▶▶</button><button id="mDel">Del</button>
+    </div>
+
+    <div class="banks">
+      <button data-bank="0" class="on">A</button><button data-bank="1">B</button><button data-bank="2">C</button><button data-bank="3">D</button>
+      <span class="info" id="chopCount">0 chops</span>
+    </div>
+    <div class="pads" id="pads"></div>
+    <p class="hint">Play it and hit TAP CHOP on each hit, or use Even slices / Find hits. Tap near a marker to select it, then drag or nudge it. Hit a pad to hear that chop.</p>
+  </section>
+
+  <!-- ============ SAVE ============ -->
+  <section class="view" id="v-out">
+    <div class="card">
+      <div class="sub">Name</div>
+      <input type="text" id="oName" placeholder="SoulChop" autocapitalize="words" spellcheck="false">
+      <label class="chk"><input type="checkbox" id="o44" checked> Convert to 44.1 kHz (MPC standard)</label>
+      <label class="chk"><input type="checkbox" id="oFade" checked> Tiny fades so chops don't click</label>
+      <label class="chk"><input type="checkbox" id="oFull" checked> Also save the whole part as one sample</label>
+      <button class="acc" id="btnRender" style="width:100%">Render chops</button>
+    </div>
+    <div class="card" id="outCard" style="display:none">
+      <div class="title" id="outTitle"></div>
+      <div class="files" id="outFiles"></div>
+      <div class="row"><button class="acc" id="btnShare">Save WAVs to phone</button></div>
+      <div class="row"><button id="btnZip">Download ZIP</button><button id="btnPC">Send to PC</button></div>
+      <div class="hint" id="outHint">iPhone: "Save to Files" in the share sheet. Android: pick Files / Drive. "Send to PC" puts them in your SampleGrab chops folder.</div>
+    </div>
+  </section>
+</div>
+
+<!-- crate -->
+<div class="modal" id="mCrate"><div class="sheet">
+  <h3>Your crate</h3>
+  <div id="crateList"><div class="empty">Loading…</div></div>
+  <div class="row"><button id="crateClose">Close</button></div>
+</div></div>
+
+<!-- settings / pin -->
+<div class="modal" id="mSet"><div class="sheet">
+  <h3>Connect to your PC</h3>
+  <p class="hint">Your PC does the grabbing. Enter the PIN SampleGrab shows on your PC when it starts. Chopping works without the PC.</p>
+  <div class="sub">PC address</div>
+  <input type="url" id="base" placeholder="https://grab.aswstudio1.com" autocapitalize="off" spellcheck="false" autocomplete="off">
+  <div class="sub" style="margin-top:8px">PIN</div>
+  <input type="tel" id="pin" placeholder="PIN" inputmode="numeric" autocomplete="off">
+  <div class="row"><button class="acc" id="pinSave">Save &amp; connect</button></div>
+  <div class="row"><button id="pinOffline">Skip for now</button></div>
+  <div class="hint" id="pinMsg"></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const pad2 = n => String(n).padStart(2, "0");
+const fmt = (s, sr) => { const t = s / sr; if (!isFinite(t)) return "0:00.0"; const m = Math.floor(t / 60), r = t - m * 60; return m + ":" + (r < 10 ? "0" : "") + r.toFixed(1); };
+
+const S = {
+  pin: localStorage.getItem("sg_pin") || "",
+  base: localStorage.getItem("sg_base") ?? (location.port === "8787" || location.hostname.startsWith("grab.") ? "" : "https://grab.aswstudio1.com"),
+  pc: null,
+  title: "", src: null, chop: null, markers: [], bank: 0, selChop: -1, rendered: null, renderedZip: null,
+  zero: true, tapSnap: true,
+};
+
+/* ---------------- toast ---------------- */
+let toastT;
+function toast(msg, err) { const t = $("#toast"); t.textContent = msg; t.className = "show" + (err ? " err" : ""); clearTimeout(toastT); toastT = setTimeout(() => t.className = "", err ? 4200 : 2200); }
+function status(html) { $("#status").innerHTML = html || ""; }
+
+/* ---------------- audio ---------------- */
+let ctx;
+function ac() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} // play even with iPhone silent switch on
+  }
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+function decode(ab) {
+  const c = ac();
+  return new Promise((res, rej) => { const p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+}
+
+/* ---------------- server api ---------------- */
+async function api(path, opts = {}, timeout = 15000) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
+  let r;
+  try { r = await fetch(S.base + path, { ...opts, signal: ctl.signal, headers: { ...(opts.headers || {}), "X-Pin": S.pin } }); }
+  catch (e) { const er = new Error("Can't reach your PC"); er.offline = true; throw er; }
+  finally { clearTimeout(tm); }
+  if (r.status === 502 || r.status === 503 || r.status === 530) { const er = new Error("Your PC is off or not reachable"); er.offline = true; throw er; }
+  if (!r.ok) { let m = "Error " + r.status; try { m = (await r.json()).error || m; } catch (e) {} const er = new Error(m); er.status = r.status; throw er; }
+  return r;
+}
+
+/* ---------------- waveform view ---------------- */
+class Wave {
+  constructor(el, mode) {
+    this.el = el; this.mode = mode; this.cv = el.querySelector("canvas"); this.g = this.cv.getContext("2d");
+    this.buf = null; this.vs = 0; this.ve = 1; this.ph = 0; this.rin = -1; this.rout = -1;
+    this.markers = []; this.sel = -1; this.hl = null; this.W = 0; this.H = 0;
+    this.empty = mode === "src" ? "Load a sample" : "Chop a part from GRAB first";
+    new ResizeObserver(() => this.resize()).observe(el);
+    this.bind();
+  }
+  resize() {
+    const r = this.el.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    this.W = r.width; this.H = r.height;
+    this.cv.width = Math.round(r.width * d); this.cv.height = Math.round(r.height * d);
+    this.g.setTransform(d, 0, 0, d, 0, 0); this.draw();
+  }
+  setBuffer(buf) {
+    this.buf = buf; this.len = buf ? buf.length : 0; this.vs = 0; this.ve = this.len || 1; this.ph = 0; this.sel = -1; this.hl = null;
+    if (buf) this.peaks(); this.draw();
+  }
+  peaks() {
+    const b = this.buf, n = b.length, nc = b.numberOfChannels, B = 256, nb = Math.ceil(n / B);
+    const mono = new Float32Array(n);
+    for (let c = 0; c < nc; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / nc; }
+    const mn = new Float32Array(nb), mx = new Float32Array(nb); let peak = 0.0001;
+    for (let k = 0; k < nb; k++) {
+      let lo = 1, hi = -1; const e = Math.min(n, (k + 1) * B);
+      for (let i = k * B; i < e; i++) { const v = mono[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      mn[k] = lo; mx[k] = hi; peak = Math.max(peak, -lo, hi);
+    }
+    this.mono = mono; this.pmin = mn; this.pmax = mx; this.B = B; this.gain = Math.min(8, 0.95 / peak);
+  }
+  xToS(x) { return this.vs + (x / this.W) * (this.ve - this.vs); }
+  sToX(s) { return ((s - this.vs) / (this.ve - this.vs)) * this.W; }
+  clampView() {
+    const span = Math.min(this.len, Math.max(64, this.ve - this.vs));
+    this.vs = Math.max(0, Math.min(this.vs, this.len - span)); this.ve = this.vs + span;
+  }
+  zoom(f, c) {
+    if (!this.buf) return;
+    if (c == null) c = (this.ph >= this.vs && this.ph <= this.ve) ? this.ph : (this.vs + this.ve) / 2;
+    this.vs = c - (c - this.vs) / f; this.ve = c + (this.ve - c) / f; this.clampView(); this.draw();
+  }
+  show(a, b) { if (!this.buf) return; const pad = (b - a) * 0.04; this.vs = a - pad; this.ve = b + pad; this.clampView(); this.draw(); }
+  follow() { if (this.ph > this.ve || this.ph < this.vs) { const span = this.ve - this.vs; this.vs = this.ph - span * 0.1; this.ve = this.vs + span; this.clampView(); } }
+  draw() {
+    const g = this.g, W = this.W, H = this.H; if (!W) return;
+    g.fillStyle = "#0a0a0c"; g.fillRect(0, 0, W, H);
+    if (!this.buf) { g.fillStyle = "#55555f"; g.font = "14px system-ui"; g.textAlign = "center"; g.fillText(this.empty, W / 2, H / 2); return; }
+    const zoomed = this.ve - this.vs < this.len - 1;
+    const top = 20, bot = H - (zoomed ? 9 : 4), mid = (top + bot) / 2, amp = ((bot - top) / 2) * this.gain;
+    g.fillStyle = "#16161b"; g.fillRect(0, 0, W, top - 2);
+
+    // shaded areas
+    if (this.mode === "src" && this.rin >= 0) {
+      const a = this.sToX(this.rin), b = this.sToX(this.rout >= 0 ? this.rout : this.len);
+      g.fillStyle = "rgba(255,176,32,.13)"; g.fillRect(a, top, b - a, bot - top);
+    }
+    if (this.hl) { const a = this.sToX(this.hl[0]), b = this.sToX(this.hl[1]); g.fillStyle = "rgba(255,75,43,.2)"; g.fillRect(a, top, b - a, bot - top); }
+
+    // center line + wave
+    g.fillStyle = "#24242b"; g.fillRect(0, mid, W, 1);
+    const spp = (this.ve - this.vs) / W, mono = this.mono, B = this.B, n = this.len;
+    g.fillStyle = "#cfd0da";
+    for (let x = 0; x < W; x++) {
+      const s0 = this.vs + x * spp, s1 = s0 + spp; let lo = 1, hi = -1;
+      if (spp >= B) {
+        const k0 = Math.floor(s0 / B), k1 = Math.min(this.pmin.length, Math.ceil(s1 / B));
+        for (let k = k0; k < k1; k++) { if (this.pmin[k] < lo) lo = this.pmin[k]; if (this.pmax[k] > hi) hi = this.pmax[k]; }
+      } else {
+        const i0 = Math.max(0, Math.floor(s0)), i1 = Math.min(n - 1, Math.ceil(s1));
+        for (let i = i0; i <= i1; i++) { const v = mono[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      }
+      if (hi < lo) continue;
+      const y1 = mid - hi * amp, h = Math.max(1, (hi - lo) * amp);
+      g.fillRect(x, Math.max(top, y1), 1, Math.min(h, bot - top));
+    }
+
+    // markers / flags
+    g.font = "bold 11px system-ui"; g.textAlign = "center";
+    const flag = (s, color, label) => {
+      const x = this.sToX(s); if (x < -30 || x > W + 30) return;
+      g.fillStyle = color; g.fillRect(Math.round(x) - 0.5, top, 1.5, bot - top);
+      const w = Math.max(18, g.measureText(label).width + 8);
+      g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, 2, w, 15, 4) : g.rect(x - w / 2, 2, w, 15); g.fill();
+      g.fillStyle = "#111"; g.fillText(label, x, 13.5);
+    };
+    if (this.mode === "src") {
+      if (this.rin >= 0) flag(this.rin, "#ffb020", "IN");
+      if (this.rout >= 0) flag(this.rout, "#ffb020", "OUT");
+    } else {
+      this.markers.forEach((m, i) => flag(m, i === this.sel ? "#ffffff" : "#ffb020", String(i + 2)));
+    }
+
+    // playhead
+    const px = this.sToX(this.ph);
+    if (px >= 0 && px <= W) { g.fillStyle = "#ff4b2b"; g.fillRect(Math.round(px) - 1, 0, 2, H); }
+
+    // overview
+    if (zoomed) {
+      g.fillStyle = "#2a2a31"; g.fillRect(0, H - 5, W, 5);
+      g.fillStyle = "#8b8b96"; g.fillRect((this.vs / this.len) * W, H - 5, Math.max(3, ((this.ve - this.vs) / this.len) * W), 5);
+    }
+  }
+  bind() {
+    const el = this.el, pts = new Map(); let drag = null;
+    const X = e => e.clientX - el.getBoundingClientRect().left;
+    el.addEventListener("pointerdown", e => {
+      if (!this.buf) return;
+      el.setPointerCapture(e.pointerId); pts.set(e.pointerId, X(e));
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        drag = { t: "pinch", d0: Math.max(20, Math.abs(a - b)), vs0: this.vs, ve0: this.ve, cs: this.xToS((a + b) / 2) };
+        return;
+      }
+      const x = X(e);
+      // grab a marker/flag?
+      let best = null, bd = 22;
+      const test = (s, info) => { const d = Math.abs(this.sToX(s) - x); if (d < bd) { bd = d; best = info; } };
+      if (this.mode === "src") { if (this.rin >= 0) test(this.rin, { t: "in" }); if (this.rout >= 0) test(this.rout, { t: "out" }); }
+      else this.markers.forEach((m, i) => test(m, { t: "m", i }));
+      if (best) {
+        drag = best; drag.x0 = x; drag.moved = false;
+        if (best.t === "m") { this.sel = best.i; this.onSelect && this.onSelect(); }
+        this.draw(); return;
+      }
+      drag = { t: "pan", x0: x, vs0: this.vs, ve0: this.ve, moved: false };
+    });
+    el.addEventListener("pointermove", e => {
+      if (!drag || !pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, X(e)); const x = X(e);
+      if (drag.t === "pinch") {
+        if (pts.size < 2) return;
+        const [a, b] = [...pts.values()]; const d = Math.max(20, Math.abs(a - b)), mx = (a + b) / 2;
+        const span = Math.min(this.len, Math.max(64, (drag.ve0 - drag.vs0) * (drag.d0 / d)));
+        this.vs = drag.cs - (mx / this.W) * span; this.ve = this.vs + span; this.clampView(); this.draw(); return;
+      }
+      if (Math.abs(x - drag.x0) > 5) drag.moved = true;
+      if (!drag.moved) return;
+      const s = Math.round(Math.max(0, Math.min(this.len, this.xToS(x))));
+      if (drag.t === "pan") {
+        const shift = -((x - drag.x0) / this.W) * (drag.ve0 - drag.vs0);
+        this.vs = drag.vs0 + shift; this.ve = drag.ve0 + shift; this.clampView();
+      } else if (drag.t === "m") {
+        const lo = (drag.i > 0 ? this.markers[drag.i - 1] : 0) + 64, hi = (drag.i < this.markers.length - 1 ? this.markers[drag.i + 1] : this.len) - 64;
+        this.markers[drag.i] = Math.max(lo, Math.min(hi, s));
+      } else if (drag.t === "in") { this.rin = Math.min(s, this.rout >= 0 ? this.rout - 64 : s); }
+      else if (drag.t === "out") { this.rout = Math.max(s, this.rin + 64); }
+      this.draw();
+    });
+    const end = e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (!drag) return;
+      if (drag.t === "pinch") { if (pts.size === 0) drag = null; return; }
+      if (pts.size) return;
+      const d = drag; drag = null;
+      if (d.t === "pan" && !d.moved) { this.onTap && this.onTap(Math.round(this.xToS(X(e)))); return; }
+      if (d.moved) this.onEdit && this.onEdit(d);
+    };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  }
+}
+
+/* ---------------- dsp helpers ---------------- */
+function zeroSnap(mono, pos, range = 400) {
+  pos = Math.round(pos); const n = mono.length;
+  for (let d = 0; d < range; d++) {
+    for (const i of [pos - d, pos + d]) if (i > 0 && i < n && ((mono[i - 1] <= 0 && mono[i] > 0) || (mono[i - 1] >= 0 && mono[i] < 0))) return i;
+  }
+  return pos;
+}
+function energy(mono, a, len) { let e = 0; const b = Math.min(mono.length, a + len); for (let i = Math.max(0, a); i < b; i++) e += mono[i] * mono[i]; return e / len; }
+// find the strongest attack near pos (used to clean up taps and detected hits)
+function attackNear(mono, sr, pos, back = 0.08, fwd = 0.03) {
+  const w = 384, step = 32, a = Math.max(w, Math.round(pos - back * sr)), b = Math.min(mono.length - w, Math.round(pos + fwd * sr));
+  let best = pos, br = 0;
+  for (let t = a; t <= b; t += step) {
+    const before = energy(mono, t - w, w), after = energy(mono, t, w);
+    const r = (after + 1e-7) / (before + 1e-7);
+    if (r > br && after > 1e-5) { br = r; best = t; }
+  }
+  return br > 2 ? best : pos;
+}
+function findHits(mono, sr, sens) {
+  const hop = 256, win = 512, n = Math.floor(mono.length / hop), e = new Float32Array(n); let mx = 0;
+  for (let k = 0; k < n; k++) { e[k] = energy(mono, k * hop, win); if (e[k] > mx) mx = e[k]; }
+  const thr = 1.3 + (10 - sens) * 0.45, floor = mx * Math.pow(10, -(2 + sens * 0.25)), gap = Math.round((0.11 * sr) / hop);
+  const out = []; let last = -1e9;
+  for (let k = 4; k < n; k++) {
+    let prev = 0; for (let j = 1; j <= 4; j++) prev += e[k - j]; prev /= 4;
+    if (e[k] > floor && e[k] / (prev + 1e-9) > thr && k - last >= gap) {
+      out.push(k * hop); last = k;
+    }
+  }
+  return out.filter(s => s > sr * 0.04 && s < mono.length - sr * 0.04);
+}
+
+/* ---------------- transport ---------------- */
+let T = { src: null };
+function stopWave() { if (T.src) { const s = T.src; T.src = null; try { s.stop(); } catch (e) {} } updateButtons(); }
+function playWave(w, from, to, loop, startAt) {
+  stopWave(); const c = ac(), sr = w.buf.sampleRate;
+  from = Math.max(0, Math.min(from, w.len - 1)); to = Math.max(from + 1, Math.min(to, w.len));
+  startAt = startAt == null ? from : Math.max(from, Math.min(startAt, to - 1));
+  const s = c.createBufferSource(); s.buffer = w.buf; s.connect(c.destination);
+  if (loop) { s.loop = true; s.loopStart = from / sr; s.loopEnd = to / sr; s.start(0, startAt / sr); }
+  else s.start(0, from / sr, (to - from) / sr);
+  T = { src: s, w, t0: c.currentTime - (startAt - from) / sr, s0: from, s1: to, loop, sr };
+  s.onended = () => { if (T.src === s) { T.src = null; w.ph = from; w.draw(); updateTimes(); updateButtons(); } };
+  updateButtons(); requestAnimationFrame(tick);
+}
+function curPos() {
+  if (!T.src) return null;
+  const el = (ctx.currentTime - T.t0) * T.sr;
+  return T.loop ? T.s0 + (el % (T.s1 - T.s0)) : Math.min(T.s1, T.s0 + el);
+}
+function tick() { if (!T.src) return; T.w.ph = Math.round(curPos()); T.w.follow(); T.w.draw(); updateTimes(); requestAnimationFrame(tick); }
+function isPlaying(w) { return T.src && T.w === w; }
+
+/* ---------------- views / tabs ---------------- */
+function tab(name) {
+  $$(".tabs button").forEach(b => b.classList.toggle("cur", b.dataset.tab === name));
+  $$(".view").forEach(v => v.classList.toggle("cur", v.id === "v-" + name));
+  if (name !== "grab" && isPlaying(wSrc)) stopWave();
+  if (name === "out") prepOut();
+  setTimeout(() => { wSrc.resize(); wChop.resize(); }, 0);
+}
+$$(".tabs button").forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+const wSrc = new Wave($("#wSrc"), "src");
+const wChop = new Wave($("#wChop"), "chop");
+
+function updateTimes() {
+  if (wSrc.buf) {
+    const sr = wSrc.buf.sampleRate;
+    $("#srcTime").textContent = fmt(wSrc.ph, sr) + " / " + fmt(wSrc.len, sr);
+    if (wSrc.rin >= 0) {
+      const o = wSrc.rout >= 0 ? wSrc.rout : wSrc.len;
+      $("#srcRegion").textContent = fmt(wSrc.rin, sr) + " → " + fmt(o, sr) + "  (" + ((o - wSrc.rin) / sr).toFixed(1) + "s)";
+    } else $("#srcRegion").textContent = "Set IN / OUT around the part you want";
+  }
+  if (wChop.buf) {
+    const sr = wChop.buf.sampleRate;
+    $("#chopTime").textContent = fmt(wChop.ph, sr) + " / " + fmt(wChop.len, sr);
+  }
+}
+function updateButtons() {
+  $("#sPlay").textContent = isPlaying(wSrc) ? "■ Stop" : "▶ Play";
+  $("#cPlay").textContent = isPlaying(wChop) ? "■" : "▶";
+  $("#sLoop").classList.toggle("on", !!S.loop);
+  const has = !!wSrc.buf;
+  ["#sHome", "#sPlay", "#sIn", "#sOut", "#sLoop", "#sZo", "#sZi", "#sZr", "#sClr", "#btnToChop"].forEach(id => $(id).disabled = !has);
+  const hc = !!wChop.buf;
+  ["#cPlay", "#cTap", "#cZo", "#cZi", "#cSlice", "#cDetect", "#cClear"].forEach(id => $(id).disabled = !hc);
+  const hm = hc && wChop.sel >= 0;
+  ["#mL2", "#mL1", "#mR1", "#mR2", "#mDel"].forEach(id => $(id).disabled = !hm);
+  $("#mLab").textContent = hm ? "Marker " + (wChop.sel + 2) : "No marker";
+}
+
+/* ---------------- loading audio ---------------- */
+async function loadArrayBuffer(ab, title, sub) {
+  status('<span class="spin"></span>Loading audio…');
+  try {
+    const buf = await decode(ab);
+    stopWave();
+    S.src = buf; S.title = title || "Sample";
+    wSrc.setBuffer(buf); wSrc.rin = -1; wSrc.rout = -1;
+    $("#srcTitle").textContent = S.title; $("#srcSub").textContent = sub || fmt(buf.length, buf.sampleRate);
+    $("#oName").value = shortName(S.title);
+    status(""); updateTimes(); updateButtons(); wSrc.draw();
+    tab("grab");
+  } catch (e) { status(""); toast("Couldn't read that audio: " + (e.message || e), true); }
+}
+function shortName(t) {
+  t = (t || "Sample").replace(/\(.*?\)|\[.*?\]/g, "").replace(/official|video|audio|lyrics|hd|hq|remaster(ed)?/gi, "");
+  const w = t.replace(/[^\w\s-]/g, " ").split(/\s+/).filter(Boolean).slice(0, 3);
+  return (w.join("") || "Sample").slice(0, 20);
+}
+
+async function grabUrl() {
+  const raw = $("#url").value.trim(); const m = raw.match(/https?:\/\/\S+/);
+  if (!m) return toast("Paste a link first", true);
+  if (!S.pin) return openSettings("Enter your PIN to grab links.");
+  ac();
+  $("#btnGrab").disabled = true;
+  status('<span class="spin"></span>Grabbing on your PC… (usually 5–30 sec)');
+  try {
+    const r = await api("/api/grab", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: m[0] }) }, 180000);
+    setPc(true);
+    const meta = await r.json();
+    await loadFromCrate(meta);
+  } catch (e) {
+    status("");
+    if (e.status === 401) openSettings("PIN didn't match. Check the PIN on your PC.");
+    else if (e.offline) { setPc(false); toast("Your PC is off or not reachable. Turn it on to grab. You can still chop grabs saved on this phone (Crate) or open a File.", true); }
+    else toast(e.message || "Grab failed", true);
+  } finally { $("#btnGrab").disabled = false; }
+}
+async function loadFromCrate(meta) {
+  const sub = [meta.uploader, meta.duration ? fmt(meta.duration, 1) : ""].filter(Boolean).join(" · ");
+  let rec = null; try { rec = await PhoneCrate.get(meta.id); } catch (e) {}
+  if (rec) return loadArrayBuffer(rec.data.slice(0), meta.title, sub);
+  status('<span class="spin"></span>Downloading to phone…');
+  const r = await api("/api/audio/" + encodeURIComponent(meta.file), {}, 120000);
+  const ab = await r.arrayBuffer();
+  try { await PhoneCrate.put(meta, ab.slice(0)); } catch (e) { console.warn("phone crate save failed", e); }
+  await loadArrayBuffer(ab, meta.title, sub);
+}
+
+$("#btnGrab").onclick = grabUrl;
+$("#url").addEventListener("keydown", e => { if (e.key === "Enter") grabUrl(); });
+$("#btnPaste").onclick = async () => {
+  try { const t = await navigator.clipboard.readText(); $("#url").value = t.trim(); if (/https?:\/\//.test(t)) grabUrl(); }
+  catch (e) { $("#url").focus(); toast("Long-press the box and tap Paste"); }
+};
+$("#btnFile").onclick = () => { ac(); $("#file").click(); };
+$("#file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  await loadArrayBuffer(await f.arrayBuffer(), f.name.replace(/\.[^.]+$/, ""), "From your phone");
+  e.target.value = "";
+};
+
+/* phone crate: recent grabs kept on the phone so you can chop them with the PC off */
+const PhoneCrate = {
+  KEEP: 25,
+  _db: null,
+  db() {
+    if (this._db) return this._db;
+    this._db = new Promise((res, rej) => {
+      const q = indexedDB.open("samplegrab", 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("grabs", { keyPath: "id" });
+      q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+    });
+    return this._db;
+  },
+  async tx(mode, fn) {
+    const db = await this.db();
+    return new Promise((res, rej) => {
+      const t = db.transaction("grabs", mode), st = t.objectStore("grabs"); let out;
+      const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  get(id) { return this.tx("readonly", st => st.get(id)); },
+  all() { return this.tx("readonly", st => st.getAll()).then(a => (a || []).sort((x, y) => y.saved - x.saved)); },
+  del(id) { return this.tx("readwrite", st => st.delete(id)); },
+  async put(meta, data) {
+    await this.tx("readwrite", st => st.put({ id: meta.id, meta, data, saved: Date.now() }));
+    const all = await this.all();
+    for (const old of all.slice(this.KEEP)) await this.del(old.id);
+  },
+};
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* crate */
+function crateItem(it, onPick, onDel) {
+  const d = document.createElement("div"); d.className = "item";
+  d.innerHTML = `<img alt=""><div><div class="title"></div><div class="sub"></div></div>`;
+  if (it.thumb && S.pc) d.querySelector("img").src = it.thumb; else d.querySelector("img").style.display = "none";
+  d.querySelector(".title").textContent = it.title;
+  d.querySelector(".sub").textContent = [it.uploader, it.duration ? fmt(it.duration, 1) : ""].filter(Boolean).join(" · ");
+  d.onclick = onPick;
+  if (onDel) {
+    const x = document.createElement("button"); x.className = "fix"; x.textContent = "✕"; x.style.minWidth = "40px";
+    x.onclick = e => { e.stopPropagation(); onDel(d); }; d.appendChild(x);
+  }
+  return d;
+}
+async function pick(meta) { $("#mCrate").classList.remove("open"); ac(); try { await loadFromCrate(meta); } catch (e) { status(""); toast(e.offline ? "Your PC is off. That one isn't saved on this phone." : e.message, true); } }
+$("#btnCrate").onclick = async () => {
+  $("#mCrate").classList.add("open");
+  const box = $("#crateList"); box.innerHTML = "";
+  const h1 = document.createElement("div"); h1.className = "sub"; h1.textContent = "ON THIS PHONE (works with the PC off)"; box.appendChild(h1);
+  const phone = document.createElement("div"); box.appendChild(phone);
+  const h2 = document.createElement("div"); h2.className = "sub"; h2.style.marginTop = "12px"; h2.textContent = "ON YOUR PC"; box.appendChild(h2);
+  const pc = document.createElement("div"); pc.innerHTML = '<div class="empty"><span class="spin"></span>Checking your PC…</div>'; box.appendChild(pc);
+
+  let local = []; try { local = await PhoneCrate.all(); } catch (e) {}
+  const localIds = new Set(local.map(r => r.id));
+  if (!local.length) phone.innerHTML = '<div class="empty">Nothing saved yet. Grabs land here automatically.</div>';
+  local.forEach(r => phone.appendChild(crateItem(r.meta, () => pick(r.meta), async el => { await PhoneCrate.del(r.id); el.remove(); })));
+
+  if (!S.pin) { pc.innerHTML = '<div class="empty">Enter your PIN in ⚙︎ to see your PC crate.</div>'; return; }
+  try {
+    const { items } = await (await api("/api/crate", {}, 8000)).json(); setPc(true);
+    const rest = items.filter(it => !localIds.has(it.id));
+    pc.innerHTML = rest.length ? "" : '<div class="empty">' + (items.length ? "Everything on your PC is already on this phone." : "Nothing grabbed yet.") + "</div>";
+    rest.forEach(it => pc.appendChild(crateItem(it, () => pick(it))));
+  } catch (e) {
+    if (e.offline) setPc(false);
+    pc.innerHTML = '<div class="empty">' + (e.offline ? "Your PC is off or not reachable." : e.message) + "</div>";
+  }
+};
+$("#crateClose").onclick = () => $("#mCrate").classList.remove("open");
+
+/* PC connection */
+function setPc(on) {
+  S.pc = on;
+  const el = $("#pcState");
+  if (on === true) { el.innerHTML = '<span style="color:var(--ok)">●</span> PC online, ready to grab'; }
+  else if (on === false) { el.innerHTML = '<span style="color:#666">●</span> PC off: you can still chop grabs on this phone or open a File'; }
+  else { el.innerHTML = '<span style="color:#666">●</span> Not connected. Tap ⚙︎ to enter your PIN'; }
+  const pcBtn = $("#btnPC"); if (pcBtn) pcBtn.disabled = on !== true;
+}
+async function checkPc() {
+  if (!S.pin) return setPc(null);
+  try { await api("/api/ping", {}, 6000); setPc(true); }
+  catch (e) { if (e.status === 401) { setPc(null); } else setPc(false); }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkPc(); });
+
+/* settings */
+function openSettings(msg) { $("#pin").value = S.pin; $("#base").value = S.base; $("#pinMsg").textContent = msg || ""; $("#mSet").classList.add("open"); }
+$("#btnSettings").onclick = () => openSettings();
+$("#pinSave").onclick = async () => {
+  S.pin = $("#pin").value.trim(); S.base = $("#base").value.trim().replace(/\/+$/, "");
+  if (S.base && !/^https?:\/\//.test(S.base)) S.base = "https://" + S.base;
+  localStorage.setItem("sg_pin", S.pin); localStorage.setItem("sg_base", S.base);
+  $("#pinMsg").innerHTML = '<span class="spin"></span>Checking…';
+  try {
+    await api("/api/ping", {}, 8000); setPc(true);
+    $("#mSet").classList.remove("open"); toast("Connected to your PC");
+    if ($("#url").value.trim()) grabUrl();
+  } catch (e) {
+    if (e.status === 401) { $("#pinMsg").textContent = "Wrong PIN."; setPc(null); }
+    else { $("#pinMsg").textContent = "Saved. Can't reach your PC right now (is it on?). It will connect when the PC is back."; setPc(false); }
+  }
+};
+$("#pinOffline").onclick = () => { $("#mSet").classList.remove("open"); checkPc(); };
+$$(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("open"); }));
+
+/* ---------------- GRAB controls ---------------- */
+wSrc.onTap = s => { wSrc.ph = s; if (isPlaying(wSrc)) srcPlay(true); wSrc.draw(); updateTimes(); };
+wSrc.onEdit = () => updateTimes();
+function srcPlay(force) {
+  if (isPlaying(wSrc) && !force) { const p = curPos(); stopWave(); wSrc.ph = Math.round(p); wSrc.draw(); return; }
+  const hasR = wSrc.rin >= 0, o = wSrc.rout >= 0 ? wSrc.rout : wSrc.len;
+  if (S.loop && hasR) { const from = wSrc.ph >= wSrc.rin && wSrc.ph < o ? wSrc.ph : wSrc.rin; playWave(wSrc, wSrc.rin, o, true, from); }
+  else { if (wSrc.ph >= wSrc.len - 100) wSrc.ph = 0; playWave(wSrc, wSrc.ph, wSrc.len, false); }
+}
+$("#sPlay").onclick = () => srcPlay();
+const nowPos = () => isPlaying(wSrc) ? Math.round(curPos()) : wSrc.ph;
+$("#sIn").onclick = () => { const p = zeroSnap(wSrc.mono, nowPos()); wSrc.rin = p; if (wSrc.rout >= 0 && wSrc.rout <= p) wSrc.rout = -1; wSrc.draw(); updateTimes(); };
+$("#sOut").onclick = () => {
+  const p = zeroSnap(wSrc.mono, nowPos());
+  if (wSrc.rin < 0) wSrc.rin = 0;
+  if (p <= wSrc.rin + 64) return toast("OUT has to be after IN", true);
+  wSrc.rout = p; if (isPlaying(wSrc) && !S.loop) { stopWave(); wSrc.ph = wSrc.rin; }
+  wSrc.draw(); updateTimes();
+};
+$("#sHome").onclick = () => { wSrc.ph = wSrc.rin >= 0 ? wSrc.rin : 0; if (isPlaying(wSrc)) srcPlay(true); wSrc.draw(); updateTimes(); };
+$("#sLoop").onclick = () => { S.loop = !S.loop; if (isPlaying(wSrc)) srcPlay(true); updateButtons(); };
+$("#sZi").onclick = () => wSrc.zoom(2.5);
+$("#sZo").onclick = () => wSrc.zoom(1 / 2.5);
+$("#sZr").onclick = () => { if (wSrc.rin >= 0) wSrc.show(wSrc.rin, wSrc.rout >= 0 ? wSrc.rout : wSrc.len); else { wSrc.vs = 0; wSrc.ve = wSrc.len; wSrc.draw(); } };
+$("#sClr").onclick = () => { wSrc.rin = wSrc.rout = -1; wSrc.draw(); updateTimes(); };
+
+$("#btnToChop").onclick = () => {
+  const src = wSrc.buf; if (!src) return;
+  const a = wSrc.rin >= 0 ? wSrc.rin : 0, b = wSrc.rout >= 0 ? wSrc.rout : src.length;
+  if ((b - a) / src.sampleRate > 120 && !confirm("That's over 2 minutes. Chop the whole thing anyway?")) return;
+  const c = ac(), nc = Math.min(2, src.numberOfChannels);
+  const buf = c.createBuffer(nc, b - a, src.sampleRate);
+  for (let ch = 0; ch < nc; ch++) buf.getChannelData(ch).set(src.getChannelData(ch).subarray(a, b));
+  stopWave();
+  S.chop = buf; S.markers = []; S.bank = 0; S.selChop = -1; S.rendered = null;
+  wChop.setBuffer(buf); wChop.markers = S.markers;
+  tab("chop"); chopsChanged();
+};
+
+/* ---------------- CHOP ---------------- */
+function bounds() { return [0, ...S.markers, S.chop ? S.chop.length : 0]; }
+function nChops() { return S.chop ? S.markers.length + 1 : 0; }
+const MAXCHOPS = 64;
+function addMarker(p) {
+  if (!S.chop) return false;
+  const sr = S.chop.sampleRate, minGap = sr * 0.03;
+  p = Math.round(p);
+  if (p < minGap || p > S.chop.length - minGap) return false;
+  if (S.markers.some(m => Math.abs(m - p) < minGap)) return false;
+  if (nChops() >= MAXCHOPS) { toast("64 chops max (4 banks)", true); return false; }
+  S.markers.push(p); S.markers.sort((a, b) => a - b);
+  wChop.sel = S.markers.indexOf(p);
+  return true;
+}
+function setMarkers(list) {
+  S.markers.length = 0;
+  list.forEach(p => addMarker(p));
+  wChop.sel = -1; chopsChanged();
+}
+function chopsChanged() {
+  wChop.markers = S.markers; S.rendered = null;
+  if (S.selChop >= nChops()) S.selChop = -1;
+  highlightChop(); renderPads(); updateButtons(); updateTimes();
+  $("#chopInfo").textContent = S.chop ? (S.chop.length / S.chop.sampleRate).toFixed(2) + "s" : "No sample yet";
+}
+function highlightChop() {
+  const b = bounds(); wChop.hl = S.selChop >= 0 && S.chop ? [b[S.selChop], b[S.selChop + 1]] : null; wChop.draw();
+}
+
+wChop.onTap = s => {
+  wChop.ph = s; wChop.sel = -1;
+  const b = bounds(); for (let i = 0; i < b.length - 1; i++) if (s >= b[i] && s < b[i + 1]) S.selChop = i;
+  if (isPlaying(wChop)) playWave(wChop, s, wChop.len, false);
+  highlightChop(); renderPads(); updateButtons(); updateTimes();
+};
+wChop.onSelect = () => updateButtons();
+wChop.onEdit = d => {
+  if (d.t === "m" && S.zero) S.markers[d.i] = zeroSnap(wChop.mono, S.markers[d.i]);
+  chopsChanged();
+};
+
+$("#cPlay").onclick = () => {
+  if (isPlaying(wChop)) { stopWave(); return; }
+  playWave(wChop, wChop.ph >= wChop.len - 100 ? 0 : wChop.ph, wChop.len, false);
+};
+$("#cTap").addEventListener("pointerdown", e => {
+  e.preventDefault(); if (!S.chop) return;
+  if (!isPlaying(wChop)) { playWave(wChop, wChop.ph >= wChop.len - 100 ? 0 : wChop.ph, wChop.len, false); return; }
+  const lat = (ctx.outputLatency || ctx.baseLatency || 0.02) * S.chop.sampleRate;
+  let p = curPos() - lat;
+  if (S.tapSnap) p = attackNear(wChop.mono, S.chop.sampleRate, p);
+  if (S.zero) p = zeroSnap(wChop.mono, p, 200);
+  if (addMarker(p)) chopsChanged();
+});
+$("#cSlice").onclick = () => {
+  const n = +$("#cN").value, L = S.chop.length, out = [];
+  for (let i = 1; i < n; i++) out.push(S.zero ? zeroSnap(wChop.mono, (L * i) / n, 200) : Math.round((L * i) / n));
+  setMarkers(out); toast(n + " even slices");
+};
+$("#cDetect").onclick = () => {
+  const sr = S.chop.sampleRate, hits = findHits(wChop.mono, sr, +$("#cSens").value);
+  const out = hits.map(h => { let p = attackNear(wChop.mono, sr, h, 0.02, 0.02); return S.zero ? zeroSnap(wChop.mono, p, 200) : p; });
+  setMarkers(out);
+  toast(nChops() + " chops found" + (hits.length + 1 > MAXCHOPS ? " (capped at 64)" : "") + " · move the slider to get more or fewer");
+};
+$("#cSens").oninput = () => { if (S.chop && S.markers.length) $("#cDetect").onclick(); };
+$("#cClear").onclick = () => { S.markers.length = 0; wChop.sel = -1; S.selChop = -1; chopsChanged(); };
+$("#cZi").onclick = () => wChop.zoom(2.5);
+$("#cZo").onclick = () => wChop.zoom(1 / 2.5);
+
+function nudge(ms) {
+  const i = wChop.sel; if (i < 0) return;
+  const sr = S.chop.sampleRate; let p = S.markers[i] + Math.round((ms / 1000) * sr);
+  const lo = (i > 0 ? S.markers[i - 1] : 0) + 64, hi = (i < S.markers.length - 1 ? S.markers[i + 1] : S.chop.length) - 64;
+  p = Math.max(lo, Math.min(hi, p));
+  if (S.zero && Math.abs(ms) <= 2) { // step to the next zero crossing in that direction
+    const m = wChop.mono, dir = ms > 0 ? 1 : -1; let j = S.markers[i] + dir;
+    while (j > lo && j < hi && !((m[j - 1] <= 0 && m[j] > 0) || (m[j - 1] >= 0 && m[j] < 0))) j += dir;
+    p = Math.max(lo, Math.min(hi, j));
+  } else if (S.zero) p = zeroSnap(wChop.mono, p, 100);
+  S.markers[i] = p; chopsChanged();
+  // audition the chop that starts at this marker
+  playChop(i + 1);
+}
+$("#mL2").onclick = () => nudge(-10); $("#mL1").onclick = () => nudge(-1);
+$("#mR1").onclick = () => nudge(1); $("#mR2").onclick = () => nudge(10);
+$("#mDel").onclick = () => { if (wChop.sel < 0) return; S.markers.splice(wChop.sel, 1); wChop.sel = -1; chopsChanged(); };
+
+/* pads */
+const voices = {};
+function playChop(idx) {
+  if (!S.chop || idx >= nChops()) return;
+  const c = ac(), b = bounds(), sr = S.chop.sampleRate;
+  if (voices[idx]) { try { voices[idx].stop(); } catch (e) {} }
+  const s = c.createBufferSource(); s.buffer = S.chop; s.connect(c.destination);
+  s.start(0, b[idx] / sr, (b[idx + 1] - b[idx]) / sr); voices[idx] = s;
+  const el = $(`.pad[data-idx="${idx}"]`);
+  if (el) { el.classList.add("hit"); s.onended = () => { if (voices[idx] === s) { delete voices[idx]; el.classList.remove("hit"); } }; }
+}
+function renderPads() {
+  const wrap = $("#pads"); wrap.innerHTML = "";
+  const n = nChops(), b = bounds(), sr = S.chop ? S.chop.sampleRate : 44100;
+  const banksNeeded = Math.max(1, Math.ceil(n / 16));
+  if (S.bank >= banksNeeded) S.bank = banksNeeded - 1;
+  $$(".banks button").forEach(x => { const k = +x.dataset.bank; x.classList.toggle("on", k === S.bank); x.disabled = k >= banksNeeded; });
+  $("#chopCount").textContent = n ? n + (n === 1 ? " chop" : " chops") : "0 chops";
+  const order = [13, 14, 15, 16, 9, 10, 11, 12, 5, 6, 7, 8, 1, 2, 3, 4];   // MPC layout: pad 1 bottom left
+  order.forEach(p => {
+    const idx = S.bank * 16 + p - 1, d = document.createElement("div");
+    d.className = "pad"; d.dataset.idx = idx;
+    const bankL = "ABCD"[S.bank];
+    let len = "";
+    if (idx < n) { d.classList.add("has"); len = Math.round(((b[idx + 1] - b[idx]) / sr) * 1000) + " ms"; }
+    if (idx === S.selChop) d.classList.add("sel");
+    d.innerHTML = `<span class="n">${bankL}${pad2(p)}</span><span class="l">${len}</span>`;
+    d.addEventListener("pointerdown", e => {
+      e.preventDefault(); if (idx >= n) return;
+      playChop(idx); S.selChop = idx; highlightChop();
+      $$(".pad.sel").forEach(x => x.classList.remove("sel")); d.classList.add("sel");
+    });
+    wrap.appendChild(d);
+  });
+}
+$$(".banks button").forEach(b => b.onclick = () => { S.bank = +b.dataset.bank; renderPads(); });
+
+/* ---------------- SAVE ---------------- */
+function prepOut() {
+  if (!S.chop) { $("#outCard").style.display = "none"; return; }
+  if (!S.rendered) $("#outCard").style.display = "none";
+}
+function wav(chans, sr) {
+  const n = chans[0].length, nc = chans.length, bytes = n * nc * 2, buf = new ArrayBuffer(44 + bytes), v = new DataView(buf);
+  const w4 = (o, s) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w4(0, "RIFF"); v.setUint32(4, 36 + bytes, true); w4(8, "WAVE"); w4(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * nc * 2, true); v.setUint16(32, nc * 2, true); v.setUint16(34, 16, true); w4(36, "data"); v.setUint32(40, bytes, true);
+  const pcm = new Int16Array(buf, 44);
+  for (let i = 0, k = 0; i < n; i++) for (let c = 0; c < nc; c++, k++) { let s = chans[c][i]; s = s < -1 ? -1 : s > 1 ? 1 : s; pcm[k] = s < 0 ? s * 32768 : s * 32767; }
+  return new Uint8Array(buf);
+}
+async function resample(buf, sr) {
+  const len = Math.ceil((buf.length * sr) / buf.sampleRate);
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const oc = new Off(buf.numberOfChannels, len, sr);
+  const s = oc.createBufferSource(); s.buffer = buf; s.connect(oc.destination); s.start();
+  return await oc.startRendering();
+}
+function fades(parts, sr) {
+  const fi = Math.min(24, parts[0].length >> 2), fo = Math.min(Math.round(sr * 0.004), parts[0].length >> 2), n = parts[0].length;
+  for (const d of parts) {
+    for (let i = 0; i < fi; i++) d[i] *= i / fi;
+    for (let i = 0; i < fo; i++) d[n - 1 - i] *= i / fo;
+  }
+}
+const safe = s => (s || "Sample").replace(/[^\w-]+/g, "").slice(0, 24) || "Sample";
+
+$("#btnRender").onclick = async () => {
+  if (!S.chop) return toast("Chop something first", true);
+  const btn = $("#btnRender"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Rendering…';
+  try {
+    let buf = S.chop; const srcSr = buf.sampleRate; let sr = srcSr;
+    if ($("#o44").checked && srcSr !== 44100) { buf = await resample(buf, 44100); sr = 44100; }
+    const ratio = sr / srcSr, b = bounds().map(x => Math.round(x * ratio)); b[b.length - 1] = buf.length;
+    const nc = Math.min(2, buf.numberOfChannels), chans = [];
+    for (let c = 0; c < nc; c++) chans.push(buf.getChannelData(c));
+    const pre = safe($("#oName").value.trim() || shortName(S.title)), files = [];
+    for (let i = 0; i < b.length - 1; i++) {
+      const parts = chans.map(d => d.slice(b[i], b[i + 1]));
+      if ($("#oFade").checked) fades(parts, sr);
+      files.push(new File([wav(parts, sr)], `${pre}_${pad2(i + 1)}.wav`, { type: "audio/wav" }));
+    }
+    if ($("#oFull").checked) files.push(new File([wav(chans.map(d => d.slice()), sr)], `${pre}_Full.wav`, { type: "audio/wav" }));
+    S.rendered = { files, name: pre };
+    S.renderedZip = await makeZip(files);
+    $("#outTitle").textContent = `${files.length} files · ${(S.renderedZip.size / 1048576).toFixed(1)} MB · ${sr / 1000} kHz 16-bit`;
+    $("#outFiles").innerHTML = "";
+    files.forEach((f, i) => {
+      const d = document.createElement("div"); d.innerHTML = `<span></span><span></span>`;
+      d.children[0].textContent = f.name; d.children[1].textContent = i < b.length - 1 ? "Pad " + "ABCD"[i >> 4] + pad2((i % 16) + 1) : "";
+      $("#outFiles").appendChild(d);
+    });
+    $("#outCard").style.display = "block";
+    $("#btnPC").disabled = S.pc !== true;
+  } catch (e) { toast("Render failed: " + e.message, true); }
+  finally { btn.disabled = false; btn.textContent = "Render chops"; }
+};
+
+$("#btnShare").onclick = async () => {
+  const R = S.rendered; if (!R) return;
+  if (navigator.canShare && navigator.canShare({ files: R.files })) {
+    try { await navigator.share({ files: R.files, title: R.name }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  download(S.renderedZip, R.name + ".zip");
+  toast("Your phone can't share files here, so I downloaded a ZIP instead");
+};
+$("#btnZip").onclick = () => { if (S.rendered) download(S.renderedZip, S.rendered.name + ".zip"); };
+$("#btnPC").onclick = async () => {
+  const R = S.rendered; if (!R) return;
+  const btn = $("#btnPC"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Sending…';
+  try {
+    const r = await api("/api/save?project=" + encodeURIComponent(R.name), { method: "POST", headers: { "Content-Type": "application/zip" }, body: S.renderedZip }, 120000);
+    const j = await r.json();
+    $("#outHint").textContent = "Saved " + j.files.length + " files on your PC in: " + j.folder;
+    toast("Sent to PC ✓");
+  } catch (e) { if (e.offline) setPc(false); toast(e.offline ? "Your PC is off. Save to phone instead, then send later." : e.message, true); }
+  finally { btn.disabled = false; btn.textContent = "Send to PC"; }
+};
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/* zip (store, no compression - WAVs barely compress anyway) */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xffffffff; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+async function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const data = new Uint8Array(await f.arrayBuffer()), name = enc.encode(f.name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true);
+    h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(10, 0, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true);
+    c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true);
+    c.setUint32(42, off, true);
+    central.push(c.buffer, name); off += 30 + name.length + data.length;
+  }
+  let cs = 0; for (const x of central) cs += x.byteLength;
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
+}
+
+/* ---------------- start ---------------- */
+updateButtons(); renderPads();
+(function start() {
+  const q = new URLSearchParams(location.search);
+  const shared = q.get("url") || ((q.get("text") || "").match(/https?:\/\/\S+/) || [])[0];
+  if (shared) { $("#url").value = shared; history.replaceState(null, "", "/"); }
+  setPc(null);
+  if (!S.pin) openSettings();
+  else if (shared) grabUrl();
+  else checkPc();
+})();
+if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>
