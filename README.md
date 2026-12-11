@@ -18,13 +18,15 @@ Phone (browser)  ──https──>  grab.aswstudio1.com  ──Cloudflare Tunne
 1. Install **Python 3** from python.org. On the first installer screen, tick **"Add python.exe to PATH"**.
 2. Optional but recommended: install **ffmpeg** (`winget install Gyan.FFmpeg`) and **Deno** (`winget install DenoLand.Deno`). Newer yt-dlp versions use Deno to read YouTube pages.
 3. Unzip this folder somewhere, e.g. `C:\SampleGrab`.
-4. Double-click **start.bat**. It updates yt-dlp, then starts the server and shows your **PIN**.
+4. Double-click **start.bat**. It grabs the newest `server.py` from GitHub, updates yt-dlp, then starts the server and shows your **PIN**. To update SampleGrab on the PC, just close the window and run start.bat again.
 
 Open `http://localhost:8787` on the PC to check that it's running.
 
 Your files end up here:
 - `SampleGrab Data\crate`: the full tracks you grabbed
 - `SampleGrab Data\chops\<name>`: chops sent from your phone with **Send to PC**
+- `SampleGrab Data\library\<folder>`: your sample folders, copied from the phone
+- `SampleGrab Data\programs\<name>`: MPC programs (`.xpm` + WAVs), ready to copy to the SD card
 - `SampleGrab Data\pin.txt`: your PIN. Edit it to change it, then restart.
 
 ## 2. Reach it from your phone (Cloudflare Tunnel)
