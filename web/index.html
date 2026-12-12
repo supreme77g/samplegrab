@@ -29,7 +29,7 @@ button:active{filter:brightness(1.3)}
 button.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button.on{background:#3a2a12;border-color:var(--acc2);color:var(--acc2)}
 button:disabled{opacity:.35;pointer-events:none}
-input[type=text],input[type=url],input[type=password],input[type=tel],select{font:inherit;font-size:16px;color:var(--txt);background:#0a0a0c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input[type=text],input[type=url],input[type=password],input[type=tel],input[type=number],select{font:inherit;font-size:16px;color:var(--txt);background:#0a0a0c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
 input[type=range]{width:100%;accent-color:var(--acc)}
 label.chk{display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--txt)}
 label.chk input{width:22px;height:22px;accent-color:var(--acc)}
@@ -168,6 +168,13 @@ h4{margin:4px 2px 6px;font-size:14px;color:var(--dim);font-weight:700;letter-spa
     <div class="row" style="margin-top:0">
       <span class="sub fix">Hit sensitivity</span><input type="range" id="cSens" min="1" max="10" value="5">
     </div>
+    <div class="row">
+      <select id="gDiv" class="fix" style="width:96px"><option value="0">Grid off</option><option value="4">1/4</option><option value="8">1/8</option><option value="16">1/16</option><option value="32">1/32</option></select>
+      <input type="number" id="gBpm" class="fix" inputmode="decimal" min="40" max="240" step="0.1" value="90" style="width:84px" aria-label="BPM">
+      <span class="sub fix">BPM</span>
+      <button id="gSnap" style="white-space:nowrap">Snap</button>
+      <button id="gLock" style="white-space:nowrap">🔓 Lock</button>
+    </div>
     <div class="edit">
       <span class="lab" id="mLab">No marker</span>
       <button id="mL2">◀◀</button><button id="mL1">◀</button><button id="mR1">▶</button><button id="mR2">▶▶</button><button id="mDel">Del</button>
@@ -179,7 +186,7 @@ h4{margin:4px 2px 6px;font-size:14px;color:var(--dim);font-weight:700;letter-spa
     </div>
     <div class="pads" id="pads"></div>
     <div class="row"><button class="acc" id="btnToSave">Name &amp; save chops ▸</button></div>
-    <p class="hint">Play it and hit TAP CHOP on each hit, or use Even slices / Find hits. Tap near a marker to select it, then drag or nudge it. Hit a pad, or tap the highlighted chop on the waveform, to hear it. To move the playhead, drag its red handle or tap along the top strip.</p>
+    <p class="hint">Play it and hit TAP CHOP on each hit, or use Even slices / Find hits. Tap near a marker to select it, then drag or nudge it. Hit a pad, or tap the highlighted chop on the waveform, to hear it (tap again to stop). ■ stops everything. To move the playhead, drag its red handle or tap along the top strip. Turn on a Grid with your BPM and markers snap to it. Lock keeps markers from moving.</p>
   </section>
 
   <!-- ============ SAVE ============ -->
@@ -380,6 +387,18 @@ class Wave {
     }
     if (this.hl) { const a = this.sToX(this.hl[0]), b = this.sToX(this.hl[1]); g.fillStyle = "rgba(255,75,43,.2)"; g.fillRect(a, top, b - a, bot - top); }
 
+    // grid (from marker 1)
+    if (this.grid && this.grid.step > 0) {
+      const { origin, step, bar } = this.grid, pxStep = (step / (this.ve - this.vs)) * IW;
+      const k0 = Math.ceil((this.vs - origin) / step), k1 = Math.floor((this.ve - origin) / step);
+      if (pxStep >= 4 && k1 - k0 < 4000) for (let k = k0; k <= k1; k++) {
+        const pos = origin + k * step, x = Math.round(this.sToX(pos)), isBar = Math.abs(((pos - origin) / bar) - Math.round((pos - origin) / bar)) < 1e-6;
+        g.fillStyle = isBar ? "rgba(120,170,255,.45)" : "rgba(120,170,255,.16)"; g.fillRect(x, top, 1, bot - top);
+      } else if (bar > 0) {
+        const b0 = Math.ceil((this.vs - origin) / bar), b1 = Math.floor((this.ve - origin) / bar);
+        for (let k = b0; k <= b1 && k - b0 < 4000; k++) { g.fillStyle = "rgba(120,170,255,.45)"; g.fillRect(Math.round(this.sToX(origin + k * bar)), top, 1, bot - top); }
+      }
+    }
     // center line + wave
     g.fillStyle = "#24242b"; g.fillRect(0, mid, W, 1);
     const spp = (this.ve - this.vs) / IW, mono = this.mono, B = this.B, n = this.len;
@@ -399,6 +418,14 @@ class Wave {
     }
 
     g.restore();
+    // playhead
+    const px = this.sToX(this.ph);
+    if (px >= G - 1 && px <= W - G + 1) {
+      g.fillStyle = "#ff4b2b"; g.fillRect(Math.round(px) - 1, 0, 2, H);
+      // handle to drag the playhead
+      g.beginPath(); g.moveTo(px - 9, 0); g.lineTo(px + 9, 0); g.lineTo(px + 9, 9); g.lineTo(px, 17); g.lineTo(px - 9, 9); g.closePath(); g.fill();
+    }
+
     // markers / flags
     g.font = "bold 11px system-ui"; g.textAlign = "center";
     const flag = (s, color, label) => {
@@ -415,14 +442,6 @@ class Wave {
       // everything before marker 1 is left out of the chops
       if (this.markers.length && this.markers[0] > 0) { g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(G, top, Math.max(0, this.sToX(this.markers[0]) - G), bot - top); }
       this.markers.forEach((m, i) => flag(m, i === this.sel ? "#ffffff" : "#ffb020", String(i + 1)));
-    }
-
-    // playhead
-    const px = this.sToX(this.ph);
-    if (px >= G - 1 && px <= W - G + 1) {
-      g.fillStyle = "#ff4b2b"; g.fillRect(Math.round(px) - 1, 0, 2, H);
-      // handle to drag the playhead
-      g.beginPath(); g.moveTo(px - 9, 0); g.lineTo(px + 9, 0); g.lineTo(px + 9, 9); g.lineTo(px, 17); g.lineTo(px - 9, 9); g.closePath(); g.fill();
     }
 
     // overview
@@ -457,6 +476,7 @@ class Wave {
       }
       if (best) {
         drag = best; drag.x0 = x; drag.moved = false;
+        drag.orig = best.t === "m" ? this.markers[best.i] : best.t === "in" ? this.rin : this.rout;
         if (best.t === "m") { this.sel = best.i; this.onSelect && this.onSelect(); }
         this.draw(); return;
       }
@@ -471,9 +491,17 @@ class Wave {
         const span = Math.min(this.len, Math.max(64, (drag.ve0 - drag.vs0) * (drag.d0 / d)));
         this.vs = drag.cs - ((mx - this.G) / this.IW) * span; this.ve = this.vs + span; this.clampView(); this.draw(); return;
       }
-      if (Math.abs(x - drag.x0) > 5) drag.moved = true;
+      // handles are sticky: they only move after a real drag, and never jump to your finger
+      const handle = drag.t === "m" || drag.t === "in" || drag.t === "out";
+      if (handle && drag.t === "m" && this.locked) return;
+      if (Math.abs(x - drag.x0) > (handle ? 14 : 5)) drag.moved = true;
       if (!drag.moved) return;
-      const s = Math.round(Math.max(0, Math.min(this.len, this.xToS(x))));
+      let s = Math.round(Math.max(0, Math.min(this.len, this.xToS(x))));
+      if (handle) {
+        s = Math.round(drag.orig + (this.xToS(x) - this.xToS(drag.x0)));
+        if (drag.t === "m" && drag.i > 0 && this.snapFn) s = this.snapFn(s);
+        s = Math.max(0, Math.min(this.len, s));
+      }
       if (drag.t === "pan") {
         const shift = -((x - drag.x0) / this.IW) * (drag.ve0 - drag.vs0);
         this.vs = drag.vs0 + shift; this.ve = drag.ve0 + shift; this.clampView();
@@ -591,7 +619,8 @@ function updateTimes() {
 }
 function updateButtons() {
   $("#sPlay").textContent = isPlaying(wSrc) ? "■ Stop" : "▶ Play";
-  $("#cPlay").textContent = isPlaying(wChop) ? "■" : "▶";
+  let busy = false; try { busy = anyPlaying(); } catch (e) {}
+  $("#cPlay").textContent = busy ? "■" : "▶"; $("#cPlay").classList.toggle("acc", busy);
   $("#sLoop").classList.toggle("on", !!S.loop);
   const has = !!wSrc.buf;
   ["#sHome", "#sPlay", "#sIn", "#sOut", "#sLoop", "#sZo", "#sZi", "#sZr", "#sClr", "#btnToChop"].forEach(id => $(id).disabled = !has);
@@ -835,6 +864,26 @@ $("#btnToChop").onclick = () => {
 };
 
 /* ---------------- CHOP ---------------- */
+// grid / snap / lock
+S.grid = +(localStorage.getItem("sg_grid") || 0); S.bpm = +(localStorage.getItem("sg_bpm") || 90);
+S.snap = localStorage.getItem("sg_snap") === "1"; S.lock = false;
+function gridStep() { return S.chop && S.grid ? (S.chop.sampleRate * 60 / S.bpm) * (4 / S.grid) : 0; }
+function snapToGrid(p) { const st = gridStep(), o = S.markers[0] || 0; return st ? Math.round(o + Math.round((p - o) / st) * st) : p; }
+function updateGrid() {
+  const st = gridStep();
+  wChop.grid = st ? { origin: S.markers[0] || 0, step: st, bar: S.chop.sampleRate * 60 / S.bpm * 4 } : null;
+  wChop.snapFn = st && S.snap ? snapToGrid : null;
+  wChop.locked = S.lock;
+  $("#gDiv").value = String(S.grid); if (document.activeElement !== $("#gBpm")) $("#gBpm").value = S.bpm;
+  $("#gSnap").classList.toggle("on", S.snap); $("#gSnap").disabled = !S.grid;
+  $("#gLock").classList.toggle("on", S.lock); $("#gLock").textContent = S.lock ? "🔒 Lock" : "🔓 Lock";
+  wChop.draw();
+}
+$("#gDiv").onchange = () => { S.grid = +$("#gDiv").value; localStorage.setItem("sg_grid", S.grid); if (S.grid && !S.snap) { S.snap = true; localStorage.setItem("sg_snap", "1"); } updateGrid(); };
+$("#gBpm").oninput = () => { const v = parseFloat($("#gBpm").value); if (v >= 40 && v <= 240) { S.bpm = v; localStorage.setItem("sg_bpm", v); updateGrid(); } };
+$("#gSnap").onclick = () => { S.snap = !S.snap; localStorage.setItem("sg_snap", S.snap ? "1" : "0"); updateGrid(); toast(S.snap ? "Markers snap to the grid" : "Snap off"); };
+$("#gLock").onclick = () => { S.lock = !S.lock; updateGrid(); toast(S.lock ? "Markers locked. Taps still pick and play chops." : "Markers unlocked"); };
+
 // S.markers[0] is marker 1: where chop 1 starts (drag it to trim the start)
 function bounds() { return [...S.markers, S.chop ? S.chop.length : 0]; }
 function nChops() { return S.chop ? S.markers.length : 0; }
@@ -856,7 +905,7 @@ function setMarkers(list) {
   wChop.sel = -1; chopsChanged();
 }
 function chopsChanged() {
-  wChop.markers = S.markers; S.rendered = null;
+  wChop.markers = S.markers; S.rendered = null; updateGrid();
   if (S.selChop >= nChops()) S.selChop = -1;
   highlightChop(); saveSession(); renderPads(); updateButtons(); updateTimes();
   $("#chopInfo").textContent = S.chop ? (S.chop.length / S.chop.sampleRate).toFixed(2) + "s" : "No sample yet";
@@ -876,26 +925,34 @@ wChop.onTap = (s, y) => {
     wChop.draw(); updateButtons(); updateTimes(); return;
   }
   // tap on the wave = pick / hear a chop; the playhead stays where it is
-  if (hit === S.selChop) { playChop(hit); return; }
+  if (hit === S.selChop) { if (voices[hit]) stopAll(); else playChop(hit); return; }
   wChop.sel = -1; S.selChop = hit; S._mt = -1;
   highlightChop(); renderPads(); updateButtons();
 };
 wChop.onSelect = () => updateButtons();
 // tapping a marker highlights the chop that starts there; tap it again to hear it
 wChop.onMarkerTap = i => {
-  if (S.selChop === i && S._mt === i) { playChop(i); return; }
+  if (S.selChop === i && S._mt === i) { if (voices[i]) stopAll(); else playChop(i); return; }
   S.selChop = i; S._mt = i; highlightChop(); renderPads(); updateButtons();
 };
 wChop.onEdit = d => {
   if (d.t === "ph") { updateTimes(); if (d.wasPlaying) playWave(wChop, wChop.ph, wChop.len, false); return; }
-  if (d.t === "m" && S.zero && S.markers[d.i] > 0) S.markers[d.i] = zeroSnap(wChop.mono, S.markers[d.i]);
+  if (d.t === "m" && S.zero && S.markers[d.i] > 0 && !(wChop.snapFn && d.i > 0)) S.markers[d.i] = zeroSnap(wChop.mono, S.markers[d.i]);
   if (d.t === "m") S.selChop = d.i;
   chopsChanged();
 };
 wChop.onScrub = () => updateTimes();
 
+function anyPlaying() { return !!T.src || Object.keys(voices).length > 0 || !!preview; }
+function stopAll() {
+  stopWave();
+  for (const k in voices) { try { voices[k].stop(); } catch (e) {} delete voices[k]; }
+  if (preview) { try { preview.stop(); } catch (e) {} preview = null; }
+  $$(".pad.hit").forEach(x => x.classList.remove("hit"));
+  updateButtons();
+}
 $("#cPlay").onclick = () => {
-  if (isPlaying(wChop)) { stopWave(); return; }
+  if (anyPlaying()) { stopAll(); return; }
   playWave(wChop, wChop.ph >= wChop.len - 100 ? 0 : wChop.ph, wChop.len, false);
 };
 $("#cTap").addEventListener("pointerdown", e => {
@@ -903,8 +960,11 @@ $("#cTap").addEventListener("pointerdown", e => {
   if (!isPlaying(wChop)) { playWave(wChop, wChop.ph >= wChop.len - 100 ? 0 : wChop.ph, wChop.len, false); return; }
   const lat = (ctx.outputLatency || ctx.baseLatency || 0.02) * S.chop.sampleRate;
   let p = curPos() - lat;
-  if (S.tapSnap) p = attackNear(wChop.mono, S.chop.sampleRate, p);
-  if (S.zero) p = zeroSnap(wChop.mono, p, 200);
+  if (wChop.snapFn) p = snapToGrid(p);
+  else {
+    if (S.tapSnap) p = attackNear(wChop.mono, S.chop.sampleRate, p);
+    if (S.zero) p = zeroSnap(wChop.mono, p, 200);
+  }
   if (addMarker(p)) chopsChanged();
 });
 $("#cSlice").onclick = () => {
@@ -951,7 +1011,9 @@ function playChop(idx) {
   s.start(0, b[idx] / sr, (b[idx + 1] - b[idx]) / sr); voices[idx] = s;
   if (S.selChop !== idx) { S.selChop = idx; highlightChop(); $$("#pads .pad.sel").forEach(x => x.classList.remove("sel")); const pe = $(`.pad[data-idx="${idx}"]`); if (pe) pe.classList.add("sel"); }
   const el = $(`.pad[data-idx="${idx}"]`);
-  if (el) { el.classList.add("hit"); s.onended = () => { if (voices[idx] === s) { delete voices[idx]; el.classList.remove("hit"); } }; }
+  if (el) el.classList.add("hit");
+  s.onended = () => { if (voices[idx] === s) { delete voices[idx]; if (el) el.classList.remove("hit"); updateButtons(); } };
+  updateButtons();
 }
 function renderPads() {
   const wrap = $("#pads"); wrap.innerHTML = "";
