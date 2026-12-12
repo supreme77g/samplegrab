@@ -242,6 +242,7 @@ h4{margin:4px 2px 6px;font-size:14px;color:var(--dim);font-weight:700;letter-spa
     <div class="list" id="pSamples"></div>
     <div class="card">
       <div class="row"><button class="acc" id="pExport">Export for MPC</button><button id="pPC">Send to PC</button></div>
+      <div class="row"><button id="pMPA" style="width:100%">Send to Supreme MPA</button></div>
       <div class="hint" id="pHint">Tap a pad, then tap a sample to hear it. Tap ⤵ to put it on the pad. The next pad gets picked for you, like on the MPC.</div>
     </div>
   </section>
@@ -1457,12 +1458,36 @@ async function programFiles() {
   });
   if (!pads.length) throw new Error("Put some samples on the pads first");
   files.unshift({ path: `${name}/${name}.xpm`, data: new TextEncoder().encode(makeXpm(name, pads)) });
-  files.push({ path: `${name}/${name}_mpa.json`, data: new TextEncoder().encode(JSON.stringify({
-    format: "samplegrab-program", version: 1, name: S.prog.name, created: new Date().toISOString(),
-    pads: pads.map(p => ({ pad: padLabel(p.i), index: p.i, sample: p.file + ".wav", name: map.get(p.id).name })),
-  }, null, 1)) });
-  return { name, files, count: pads.length };
+  const mpa = mpaJson(S.prog.name, pads, map);
+  files.push({ path: `${name}/${name}_mpa.json`, data: new TextEncoder().encode(mpa) });
+  return { name, files, count: pads.length, mpa };
 }
+// the program sheet Supreme MPA reads (see MPA-IMPORT.md)
+function mpaJson(progName, pads, map) {
+  const files = [...new Set(pads.map(p => p.file + ".wav"))];
+  return JSON.stringify({
+    format: "samplegrab-program", version: 1, app: "SampleGrab", name: progName, created: new Date().toISOString(),
+    files,
+    pads: pads.map(p => { const r = map.get(p.id); return {
+      pad: padLabel(p.i), bank: "ABCD"[p.i >> 4], number: (p.i % 16) + 1, index: p.i,
+      sample: p.file + ".wav", name: r.name, frames: r.frames, sampleRate: r.sr, channels: r.ch }; }),
+  }, null, 1);
+}
+$("#pMPA").onclick = async () => {
+  try {
+    const P = await programFiles();
+    // Android's share menu takes WAVs and text, not ZIPs: send the WAVs + the program sheet as .txt
+    const wavs = P.files.filter(f => f.path.endsWith(".wav")).map(f => new File([f.data], f.path.split("/").pop(), { type: "audio/wav" }));
+    const sheet = new File([P.mpa], P.name + "_mpa.txt", { type: "text/plain" });
+    const files = [sheet, ...wavs];
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files, title: P.name }); $("#pHint").innerHTML = "Pick <b>Supreme MPA</b> in the share menu. (MPA needs its import update to show up there.)"; return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    download(await makeZip(P.files), P.name + ".zip");
+    $("#pHint").innerHTML = `Your phone can't share these here, so I downloaded <b>${P.name}.zip</b>. Open it from Supreme MPA's import.`;
+  } catch (e) { toast(e.message, true); }
+};
 $("#pExport").onclick = async () => {
   try {
     const P = await programFiles();
