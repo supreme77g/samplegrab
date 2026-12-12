@@ -400,20 +400,26 @@ class Wave {
     const flag = (s, color, label) => {
       const x = this.sToX(s); if (x < -30 || x > W + 30) return;
       g.fillStyle = color; g.fillRect(Math.round(x) - 0.5, top, 1.5, bot - top);
-      const w = Math.max(18, g.measureText(label).width + 8);
-      g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, 2, w, 15, 4) : g.rect(x - w / 2, 2, w, 15); g.fill();
-      g.fillStyle = "#111"; g.fillText(label, x, 13.5);
+      const w = Math.max(18, g.measureText(label).width + 8), bx = Math.max(0, Math.min(W - w, x - w / 2));
+      g.beginPath(); g.roundRect ? g.roundRect(bx, 2, w, 15, 4) : g.rect(bx, 2, w, 15); g.fill();
+      g.fillStyle = "#111"; g.fillText(label, bx + w / 2, 13.5);
     };
     if (this.mode === "src") {
       if (this.rin >= 0) flag(this.rin, "#ffb020", "IN");
       if (this.rout >= 0) flag(this.rout, "#ffb020", "OUT");
     } else {
-      this.markers.forEach((m, i) => flag(m, i === this.sel ? "#ffffff" : "#ffb020", String(i + 2)));
+      // everything before marker 1 is left out of the chops
+      if (this.markers.length && this.markers[0] > 0) { g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(0, top, Math.max(0, this.sToX(this.markers[0])), bot - top); }
+      this.markers.forEach((m, i) => flag(m, i === this.sel ? "#ffffff" : "#ffb020", String(i + 1)));
     }
 
     // playhead
     const px = this.sToX(this.ph);
-    if (px >= 0 && px <= W) { g.fillStyle = "#ff4b2b"; g.fillRect(Math.round(px) - 1, 0, 2, H); }
+    if (px >= 0 && px <= W) {
+      g.fillStyle = "#ff4b2b"; g.fillRect(Math.round(px) - 1, 0, 2, H);
+      // handle to drag the playhead
+      g.beginPath(); g.moveTo(px - 9, 0); g.lineTo(px + 9, 0); g.lineTo(px + 9, 9); g.lineTo(px, 17); g.lineTo(px - 9, 9); g.closePath(); g.fill();
+    }
 
     // overview
     if (zoomed) {
@@ -432,12 +438,19 @@ class Wave {
         drag = { t: "pinch", d0: Math.max(20, Math.abs(a - b)), vs0: this.vs, ve0: this.ve, cs: this.xToS((a + b) / 2) };
         return;
       }
-      const x = X(e);
-      // grab a marker/flag?
+      const x = X(e), y = e.clientY - el.getBoundingClientRect().top;
+      // grab a marker/flag or the playhead?
       let best = null, bd = 22;
-      const test = (s, info) => { const d = Math.abs(this.sToX(s) - x); if (d < bd) { bd = d; best = info; } };
+      const test = (s, info, r) => { const d = Math.abs(this.sToX(s) - x); if (d < (r || 22) && d < bd) { bd = d; best = info; } };
       if (this.mode === "src") { if (this.rin >= 0) test(this.rin, { t: "in" }); if (this.rout >= 0) test(this.rout, { t: "out" }); }
       else this.markers.forEach((m, i) => test(m, { t: "m", i }));
+      if (y < 26) test(this.ph, { t: "ph" }, 26);     // playhead handle lives in the top strip (a flag wins a tie)
+      if (best && best.t === "ph") {
+        drag = { t: "ph", x0: x, moved: true, wasPlaying: isPlaying(this) };
+        if (drag.wasPlaying) { stopWave(); }
+        this.ph = Math.round(Math.max(0, Math.min(this.len - 1, this.xToS(x)))); this.draw(); this.onScrub && this.onScrub();
+        return;
+      }
       if (best) {
         drag = best; drag.x0 = x; drag.moved = false;
         if (best.t === "m") { this.sel = best.i; this.onSelect && this.onSelect(); }
@@ -460,8 +473,12 @@ class Wave {
       if (drag.t === "pan") {
         const shift = -((x - drag.x0) / this.W) * (drag.ve0 - drag.vs0);
         this.vs = drag.vs0 + shift; this.ve = drag.ve0 + shift; this.clampView();
+      } else if (drag.t === "ph") {
+        this.ph = Math.min(this.len - 1, s); this.onScrub && this.onScrub();
+        // pull the view along when dragging past the edge
+        if (x > this.W - 8 || x < 8) { const span = this.ve - this.vs, sh = span * 0.02 * (x < 8 ? -1 : 1); this.vs += sh; this.ve += sh; this.clampView(); }
       } else if (drag.t === "m") {
-        const lo = (drag.i > 0 ? this.markers[drag.i - 1] : 0) + 64, hi = (drag.i < this.markers.length - 1 ? this.markers[drag.i + 1] : this.len) - 64;
+        const lo = drag.i > 0 ? this.markers[drag.i - 1] + 64 : 0, hi = (drag.i < this.markers.length - 1 ? this.markers[drag.i + 1] : this.len) - 64;
         this.markers[drag.i] = Math.max(lo, Math.min(hi, s));
       } else if (drag.t === "in") { this.rin = Math.min(s, this.rout >= 0 ? this.rout - 64 : s); }
       else if (drag.t === "out") { this.rout = Math.max(s, this.rin + 64); }
@@ -545,6 +562,7 @@ function tab(name) {
   if (name === "out") prepOut();
   if (name === "lib") renderLib();
   if (name === "pgm") renderPgm();
+  S.tab = name; saveSession();
   setTimeout(() => { wSrc.resize(); wChop.resize(); }, 0);
 }
 $$(".tabs button").forEach(b => b.onclick = () => tab(b.dataset.tab));
@@ -576,16 +594,17 @@ function updateButtons() {
   ["#cPlay", "#cTap", "#cZo", "#cZi", "#cSlice", "#cDetect", "#cClear", "#btnToSave"].forEach(id => $(id).disabled = !hc);
   const hm = hc && wChop.sel >= 0;
   ["#mL2", "#mL1", "#mR1", "#mR2", "#mDel"].forEach(id => $(id).disabled = !hm);
-  $("#mLab").textContent = hm ? "Marker " + (wChop.sel + 2) : "No marker";
+  if (hm && wChop.sel === 0) $("#mDel").disabled = true;
+  $("#mLab").textContent = hm ? "Marker " + (wChop.sel + 1) : "No marker";
 }
 
 /* ---------------- loading audio ---------------- */
-async function loadArrayBuffer(ab, title, sub) {
+async function loadArrayBuffer(ab, title, sub, srcId) {
   status('<span class="spin"></span>Loading audio…');
   try {
     const buf = await decode(ab);
     stopWave();
-    S.src = buf; S.title = title || "Sample";
+    S.src = buf; S.title = title || "Sample"; S.srcId = srcId || null; S.srcSub = sub || "";
     wSrc.setBuffer(buf); wSrc.rin = -1; wSrc.rout = -1;
     $("#srcTitle").textContent = S.title; $("#srcSub").textContent = sub || fmt(buf.length, buf.sampleRate);
     $("#oName").value = shortName(S.title);
@@ -622,12 +641,13 @@ async function grabUrl() {
 async function loadFromCrate(meta) {
   const sub = [meta.uploader, meta.duration ? fmt(meta.duration, 1) : ""].filter(Boolean).join(" · ");
   let rec = null; try { rec = await PhoneCrate.get(meta.id); } catch (e) {}
-  if (rec) return loadArrayBuffer(rec.data.slice(0), meta.title, sub);
+  S.srcId = meta.id;
+  if (rec) return loadArrayBuffer(rec.data.slice(0), meta.title, sub, meta.id);
   status('<span class="spin"></span>Downloading to phone…');
   const r = await api("/api/audio/" + encodeURIComponent(meta.file), {}, 120000);
   const ab = await r.arrayBuffer();
   try { await PhoneCrate.put(meta, ab.slice(0)); } catch (e) { console.warn("phone crate save failed", e); }
-  await loadArrayBuffer(ab, meta.title, sub);
+  await loadArrayBuffer(ab, meta.title, sub, meta.id);
 }
 
 $("#btnGrab").onclick = grabUrl;
@@ -639,7 +659,10 @@ $("#btnPaste").onclick = async () => {
 $("#btnFile").onclick = () => { ac(); $("#file").click(); };
 $("#file").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  await loadArrayBuffer(await f.arrayBuffer(), f.name.replace(/\.[^.]+$/, ""), "From your phone");
+  const ab = await f.arrayBuffer(), title = f.name.replace(/\.[^.]+$/, "");
+  const meta = { id: "file-" + Date.now().toString(36), title, uploader: "From your phone", file: f.name };
+  try { await PhoneCrate.put(meta, ab.slice(0)); } catch (e) {}
+  await loadArrayBuffer(ab, title, "From your phone", meta.id);
   e.target.value = "";
 };
 
@@ -759,7 +782,8 @@ $$(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m)
 
 /* ---------------- GRAB controls ---------------- */
 wSrc.onTap = s => { wSrc.ph = s; if (isPlaying(wSrc)) srcPlay(true); wSrc.draw(); updateTimes(); };
-wSrc.onEdit = () => updateTimes();
+wSrc.onEdit = d => { updateTimes(); if (d.t === "ph" && d.wasPlaying) srcPlay(true); saveSession(); };
+wSrc.onScrub = () => updateTimes();
 function srcPlay(force) {
   if (isPlaying(wSrc) && !force) { const p = curPos(); stopWave(); wSrc.ph = Math.round(p); wSrc.draw(); return; }
   const hasR = wSrc.rin >= 0, o = wSrc.rout >= 0 ? wSrc.rout : wSrc.len;
@@ -768,20 +792,20 @@ function srcPlay(force) {
 }
 $("#sPlay").onclick = () => srcPlay();
 const nowPos = () => isPlaying(wSrc) ? Math.round(curPos()) : wSrc.ph;
-$("#sIn").onclick = () => { const p = zeroSnap(wSrc.mono, nowPos()); wSrc.rin = p; if (wSrc.rout >= 0 && wSrc.rout <= p) wSrc.rout = -1; wSrc.draw(); updateTimes(); };
+$("#sIn").onclick = () => { const p = zeroSnap(wSrc.mono, nowPos()); wSrc.rin = p; if (wSrc.rout >= 0 && wSrc.rout <= p) wSrc.rout = -1; wSrc.draw(); updateTimes(); saveSession(); };
 $("#sOut").onclick = () => {
   const p = zeroSnap(wSrc.mono, nowPos());
   if (wSrc.rin < 0) wSrc.rin = 0;
   if (p <= wSrc.rin + 64) return toast("OUT has to be after IN", true);
   wSrc.rout = p; if (isPlaying(wSrc) && !S.loop) { stopWave(); wSrc.ph = wSrc.rin; }
-  wSrc.draw(); updateTimes();
+  wSrc.draw(); updateTimes(); saveSession();
 };
 $("#sHome").onclick = () => { wSrc.ph = wSrc.rin >= 0 ? wSrc.rin : 0; if (isPlaying(wSrc)) srcPlay(true); wSrc.draw(); updateTimes(); };
 $("#sLoop").onclick = () => { S.loop = !S.loop; if (isPlaying(wSrc)) srcPlay(true); updateButtons(); };
 $("#sZi").onclick = () => wSrc.zoom(2.5);
 $("#sZo").onclick = () => wSrc.zoom(1 / 2.5);
 $("#sZr").onclick = () => { if (wSrc.rin >= 0) wSrc.show(wSrc.rin, wSrc.rout >= 0 ? wSrc.rout : wSrc.len); else { wSrc.vs = 0; wSrc.ve = wSrc.len; wSrc.draw(); } };
-$("#sClr").onclick = () => { wSrc.rin = wSrc.rout = -1; wSrc.draw(); updateTimes(); };
+$("#sClr").onclick = () => { wSrc.rin = wSrc.rout = -1; wSrc.draw(); updateTimes(); saveSession(); };
 
 $("#btnToChop").onclick = () => {
   const src = wSrc.buf; if (!src) return;
@@ -791,20 +815,22 @@ $("#btnToChop").onclick = () => {
   const buf = c.createBuffer(nc, b - a, src.sampleRate);
   for (let ch = 0; ch < nc; ch++) buf.getChannelData(ch).set(src.getChannelData(ch).subarray(a, b));
   stopWave();
-  S.chop = buf; S.markers = []; S.bank = 0; S.selChop = -1; S.rendered = null; S.names = []; S.keep = [];
+  S.chopA = a; S.chopB = b; S.chopSrcId = S.srcId;
+  S.chop = buf; S.markers = [0]; S.bank = 0; S.selChop = -1; S.rendered = null; S.names = []; S.keep = [];
   wChop.setBuffer(buf); wChop.markers = S.markers;
   tab("chop"); chopsChanged();
 };
 
 /* ---------------- CHOP ---------------- */
-function bounds() { return [0, ...S.markers, S.chop ? S.chop.length : 0]; }
-function nChops() { return S.chop ? S.markers.length + 1 : 0; }
+// S.markers[0] is marker 1: where chop 1 starts (drag it to trim the start)
+function bounds() { return [...S.markers, S.chop ? S.chop.length : 0]; }
+function nChops() { return S.chop ? S.markers.length : 0; }
 const MAXCHOPS = 64;
 function addMarker(p) {
   if (!S.chop) return false;
   const sr = S.chop.sampleRate, minGap = sr * 0.03;
   p = Math.round(p);
-  if (p < minGap || p > S.chop.length - minGap) return false;
+  if (p < S.markers[0] + minGap || p > S.chop.length - minGap) return false;
   if (S.markers.some(m => Math.abs(m - p) < minGap)) return false;
   if (nChops() >= MAXCHOPS) { toast("64 chops max (4 banks)", true); return false; }
   S.markers.push(p); S.markers.sort((a, b) => a - b);
@@ -812,14 +838,14 @@ function addMarker(p) {
   return true;
 }
 function setMarkers(list) {
-  S.markers.length = 0;
+  S.markers.length = 1;
   list.forEach(p => addMarker(p));
   wChop.sel = -1; chopsChanged();
 }
 function chopsChanged() {
   wChop.markers = S.markers; S.rendered = null;
   if (S.selChop >= nChops()) S.selChop = -1;
-  highlightChop(); renderPads(); updateButtons(); updateTimes();
+  highlightChop(); saveSession(); renderPads(); updateButtons(); updateTimes();
   $("#chopInfo").textContent = S.chop ? (S.chop.length / S.chop.sampleRate).toFixed(2) + "s" : "No sample yet";
 }
 function highlightChop() {
@@ -827,16 +853,18 @@ function highlightChop() {
 }
 
 wChop.onTap = s => {
-  wChop.ph = s; wChop.sel = -1;
+  wChop.ph = s; wChop.sel = -1; S.selChop = -1;
   const b = bounds(); for (let i = 0; i < b.length - 1; i++) if (s >= b[i] && s < b[i + 1]) S.selChop = i;
   if (isPlaying(wChop)) playWave(wChop, s, wChop.len, false);
   highlightChop(); renderPads(); updateButtons(); updateTimes();
 };
 wChop.onSelect = () => updateButtons();
 wChop.onEdit = d => {
-  if (d.t === "m" && S.zero) S.markers[d.i] = zeroSnap(wChop.mono, S.markers[d.i]);
+  if (d.t === "ph") { updateTimes(); if (d.wasPlaying) playWave(wChop, wChop.ph, wChop.len, false); return; }
+  if (d.t === "m" && S.zero && S.markers[d.i] > 0) S.markers[d.i] = zeroSnap(wChop.mono, S.markers[d.i]);
   chopsChanged();
 };
+wChop.onScrub = () => updateTimes();
 
 $("#cPlay").onclick = () => {
   if (isPlaying(wChop)) { stopWave(); return; }
@@ -852,8 +880,8 @@ $("#cTap").addEventListener("pointerdown", e => {
   if (addMarker(p)) chopsChanged();
 });
 $("#cSlice").onclick = () => {
-  const n = +$("#cN").value, L = S.chop.length, out = [];
-  for (let i = 1; i < n; i++) out.push(S.zero ? zeroSnap(wChop.mono, (L * i) / n, 200) : Math.round((L * i) / n));
+  const n = +$("#cN").value, a = S.markers[0], L = S.chop.length - a, out = [];
+  for (let i = 1; i < n; i++) { const p = a + (L * i) / n; out.push(S.zero ? zeroSnap(wChop.mono, p, 200) : Math.round(p)); }
   setMarkers(out); toast(n + " even slices");
 };
 $("#cDetect").onclick = () => {
@@ -863,14 +891,14 @@ $("#cDetect").onclick = () => {
   toast(nChops() + " chops found" + (hits.length + 1 > MAXCHOPS ? " (capped at 64)" : "") + " · move the slider to get more or fewer");
 };
 $("#cSens").oninput = () => { if (S.chop && S.markers.length) $("#cDetect").onclick(); };
-$("#cClear").onclick = () => { S.markers.length = 0; wChop.sel = -1; S.selChop = -1; chopsChanged(); };
+$("#cClear").onclick = () => { S.markers.length = 1; wChop.sel = -1; S.selChop = -1; chopsChanged(); };
 $("#cZi").onclick = () => wChop.zoom(2.5);
 $("#cZo").onclick = () => wChop.zoom(1 / 2.5);
 
 function nudge(ms) {
   const i = wChop.sel; if (i < 0) return;
   const sr = S.chop.sampleRate; let p = S.markers[i] + Math.round((ms / 1000) * sr);
-  const lo = (i > 0 ? S.markers[i - 1] : 0) + 64, hi = (i < S.markers.length - 1 ? S.markers[i + 1] : S.chop.length) - 64;
+  const lo = i > 0 ? S.markers[i - 1] + 64 : 0, hi = (i < S.markers.length - 1 ? S.markers[i + 1] : S.chop.length) - 64;
   p = Math.max(lo, Math.min(hi, p));
   if (S.zero && Math.abs(ms) <= 2) { // step to the next zero crossing in that direction
     const m = wChop.mono, dir = ms > 0 ? 1 : -1; let j = S.markers[i] + dir;
@@ -879,11 +907,11 @@ function nudge(ms) {
   } else if (S.zero) p = zeroSnap(wChop.mono, p, 100);
   S.markers[i] = p; chopsChanged();
   // audition the chop that starts at this marker
-  playChop(i + 1);
+  playChop(i);
 }
 $("#mL2").onclick = () => nudge(-10); $("#mL1").onclick = () => nudge(-1);
 $("#mR1").onclick = () => nudge(1); $("#mR2").onclick = () => nudge(10);
-$("#mDel").onclick = () => { if (wChop.sel < 0) return; S.markers.splice(wChop.sel, 1); wChop.sel = -1; chopsChanged(); };
+$("#mDel").onclick = () => { if (wChop.sel < 0) return; if (wChop.sel === 0) return toast("Marker 1 is where chop 1 starts. Drag it to trim the start."); S.markers.splice(wChop.sel, 1); wChop.sel = -1; chopsChanged(); };
 
 /* pads */
 const voices = {};
@@ -974,9 +1002,9 @@ function renderOutList() {
     const [b, inp, ck] = [r.children[0], r.children[1], r.children[2]];
     inp.value = S.names[i]; ck.checked = S.keep[i];
     b.onclick = () => playChop(i);
-    inp.oninput = () => { S.names[i] = inp.value; };
+    inp.oninput = () => { S.names[i] = inp.value; saveSession(); };
     inp.onblur = () => { inp.value = S.names[i] = cleanName(inp.value) || "Chop " + pad2(i + 1); };
-    ck.onchange = () => { S.keep[i] = ck.checked; countAdd(); };
+    ck.onchange = () => { S.keep[i] = ck.checked; countAdd(); saveSession(); };
     box.appendChild(r);
   }
   countAdd();
@@ -1003,7 +1031,7 @@ async function renderChops(opts) {
     if (opts.fade) fades(parts, sr);
     out.push({ name: cleanName(S.names[i]) || "Chop " + pad2(i + 1), wav: wav(parts, sr), frames: parts[0].length, sr, ch: nc });
   }
-  if (opts.full) out.push({ name: (cleanName($("#oName").value) || shortName(S.title)) + " Full", wav: wav(chans.map(d => d.slice()), sr), frames: buf.length, sr, ch: nc });
+  if (opts.full) out.push({ name: (cleanName($("#oName").value) || shortName(S.title)) + " Full", wav: wav(chans.map(d => d.slice(b[0])), sr), frames: buf.length - b[0], sr, ch: nc });
   return out;
 }
 function toFiles(list) { const taken = new Set(); return list.map(x => new File([x.wav], safeFile(uniqueName(x.name, taken)) + ".wav", { type: "audio/wav" })); }
@@ -1497,6 +1525,60 @@ async function makeZip(files) {
   return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
 }
 
+/* ---------------- remember where you were ---------------- */
+let sessT, restoring = false;
+function saveSession(now) {
+  if (restoring) return;
+  clearTimeout(sessT);
+  const write = () => {
+    try {
+      if (!S.srcId) { localStorage.removeItem("sg_session"); return; }
+      localStorage.setItem("sg_session", JSON.stringify({
+        v: 1, srcId: S.srcId, title: S.title, sub: S.srcSub, url: $("#url").value,
+        rin: wSrc.rin, rout: wSrc.rout, ph: wSrc.ph,
+        chop: S.chop && S.chopSrcId ? { src: S.chopSrcId, a: S.chopA, b: S.chopB, markers: S.markers, names: S.names || [], keep: S.keep || [], bank: S.bank, ph: wChop.ph } : null,
+        oName: $("#oName").value, tab: S.tab || "grab",
+      }));
+    } catch (e) {}
+  };
+  if (now) write(); else sessT = setTimeout(write, 400);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveSession(true); });
+window.addEventListener("pagehide", () => saveSession(true));
+
+async function restoreSession() {
+  let s; try { s = JSON.parse(localStorage.getItem("sg_session") || "null"); } catch (e) {}
+  if (!s || !s.srcId) return false;
+  let rec = null; try { rec = await PhoneCrate.get(s.srcId); } catch (e) {}
+  if (!rec) return false;
+  restoring = true;
+  try {
+    await loadArrayBuffer(rec.data.slice(0), s.title || rec.meta.title, s.sub, s.srcId);
+    if (!S.src) return false;
+    if (s.url) $("#url").value = s.url;
+    wSrc.rin = s.rin ?? -1; wSrc.rout = s.rout ?? -1; wSrc.ph = Math.min(s.ph || 0, wSrc.len - 1);
+    if (s.oName) $("#oName").value = s.oName;
+    let csrc = S.src;
+    if (s.chop && s.chop.src && s.chop.src !== s.srcId) {
+      csrc = null; try { const r2 = await PhoneCrate.get(s.chop.src); if (r2) csrc = await decode(r2.data.slice(0)); } catch (e) {}
+    }
+    if (csrc && s.chop && s.chop.b > s.chop.a && s.chop.b <= csrc.length) {
+      const src = csrc, nc = Math.min(2, src.numberOfChannels), buf = ac().createBuffer(nc, s.chop.b - s.chop.a, src.sampleRate);
+      for (let ch = 0; ch < nc; ch++) buf.getChannelData(ch).set(src.getChannelData(ch).subarray(s.chop.a, s.chop.b));
+      S.chopA = s.chop.a; S.chopB = s.chop.b; S.chopSrcId = s.chop.src || s.srcId; S.chop = buf;
+      S.markers = (s.chop.markers && s.chop.markers.length ? s.chop.markers : [0]).filter(m => m >= 0 && m < buf.length);
+      if (!S.markers.length) S.markers = [0];
+      S.names = s.chop.names || []; S.keep = s.chop.keep || []; S.bank = s.chop.bank || 0; S.selChop = -1;
+      wChop.setBuffer(buf); wChop.markers = S.markers; wChop.ph = Math.min(s.chop.ph || 0, buf.length - 1);
+      chopsChanged();
+    }
+    wSrc.draw(); updateTimes(); updateButtons();
+    tab(["grab", "chop", "out", "lib", "pgm"].includes(s.tab) && (s.tab === "grab" || s.tab === "lib" || s.tab === "pgm" || S.chop) ? s.tab : "grab");
+    return true;
+  } catch (e) { console.warn("restore failed", e); return false; }
+  finally { restoring = false; }
+}
+
 /* ---------------- start ---------------- */
 updateButtons(); renderPads();
 (function start() {
@@ -1507,9 +1589,11 @@ updateButtons(); renderPads();
   const shared = links[0];
   if (shared) { $("#url").value = shared; history.replaceState(null, "", "/"); }
   setPc(null);
-  if (!S.pin) openSettings();
-  else if (shared) grabUrl();
-  else checkPc();
+  restoreSession().finally(() => {
+    if (!S.pin) openSettings();
+    else if (shared) { $("#url").value = shared; grabUrl(); }
+    else checkPc();
+  });
 })();
 if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
