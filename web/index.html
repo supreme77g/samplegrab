@@ -145,7 +145,7 @@ h4{margin:4px 2px 6px;font-size:14px;color:var(--dim);font-weight:700;letter-spa
       <button class="fix" id="sClr" aria-label="Clear IN/OUT">✕</button>
     </div>
     <div class="row"><button class="acc" id="btnToChop">Chop this part ▸</button></div>
-    <p class="hint">Tip: hit IN and OUT while it's playing to catch the part, like recording it in. Pinch or use the zoom buttons for detail. Drag the IN/OUT flags to fine tune.</p>
+    <p class="hint">Tip: hit IN and OUT while it's playing to catch the part, like recording it in. Tap inside the highlighted part to hear it. Pinch or use the zoom buttons for detail. Drag the IN/OUT flags to fine tune.</p>
   </section>
 
   <!-- ============ CHOP ============ -->
@@ -781,7 +781,15 @@ $("#pinOffline").onclick = () => { $("#mSet").classList.remove("open"); checkPc(
 $$(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("open"); }));
 
 /* ---------------- GRAB controls ---------------- */
-wSrc.onTap = s => { wSrc.ph = s; if (isPlaying(wSrc)) srcPlay(true); wSrc.draw(); updateTimes(); };
+wSrc.onTap = s => {
+  const o = wSrc.rout >= 0 ? wSrc.rout : wSrc.len;
+  if (wSrc.rin >= 0 && s >= wSrc.rin && s <= o) {
+    // tap inside the highlighted part: hear it from IN (tap again while it plays to stop)
+    if (isPlaying(wSrc) && T.s0 === wSrc.rin && T.s1 === o) { stopWave(); wSrc.ph = wSrc.rin; wSrc.draw(); updateTimes(); return; }
+    wSrc.ph = wSrc.rin; playWave(wSrc, wSrc.rin, o, !!S.loop); return;
+  }
+  wSrc.ph = s; if (isPlaying(wSrc)) srcPlay(true); wSrc.draw(); updateTimes();
+};
 wSrc.onEdit = d => { updateTimes(); if (d.t === "ph" && d.wasPlaying) srcPlay(true); saveSession(); };
 wSrc.onScrub = () => updateTimes();
 function srcPlay(force) {
