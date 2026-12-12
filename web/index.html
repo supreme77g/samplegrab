@@ -179,7 +179,7 @@ h4{margin:4px 2px 6px;font-size:14px;color:var(--dim);font-weight:700;letter-spa
     </div>
     <div class="pads" id="pads"></div>
     <div class="row"><button class="acc" id="btnToSave">Name &amp; save chops ▸</button></div>
-    <p class="hint">Play it and hit TAP CHOP on each hit, or use Even slices / Find hits. Tap near a marker to select it, then drag or nudge it. Hit a pad, or tap the highlighted chop on the waveform, to hear it.</p>
+    <p class="hint">Play it and hit TAP CHOP on each hit, or use Even slices / Find hits. Tap near a marker to select it, then drag or nudge it. Hit a pad, or tap the highlighted chop on the waveform, to hear it. To move the playhead, drag its red handle or tap along the top strip.</p>
   </section>
 
   <!-- ============ SAVE ============ -->
@@ -495,7 +495,7 @@ class Wave {
       if (drag.t === "pinch") { if (pts.size === 0) drag = null; return; }
       if (pts.size) return;
       const d = drag; drag = null;
-      if (d.t === "pan" && !d.moved) { this.onTap && this.onTap(Math.round(this.xToS(X(e)))); return; }
+      if (d.t === "pan" && !d.moved) { this.onTap && this.onTap(Math.round(this.xToS(X(e))), e.clientY - el.getBoundingClientRect().top); return; }
       if (d.t === "m" && !d.moved) { this.onMarkerTap && this.onMarkerTap(d.i); return; }
       if (d.moved) this.onEdit && this.onEdit(d);
     };
@@ -865,14 +865,20 @@ function highlightChop() {
   const b = bounds(); wChop.hl = S.selChop >= 0 && S.chop ? [b[S.selChop], b[S.selChop + 1]] : null; wChop.draw();
 }
 
-wChop.onTap = s => {
+wChop.onTap = (s, y) => {
   const b = bounds(); let hit = -1;
   for (let i = 0; i < b.length - 1; i++) if (s >= b[i] && s < b[i + 1]) hit = i;
   // tap inside the highlighted chop: hear it (no need to scroll down to the pads)
-  if (hit >= 0 && hit === S.selChop) { if (isPlaying(wChop)) stopWave(); playChop(hit); return; }
-  wChop.ph = s; wChop.sel = -1; S.selChop = hit;
-  if (isPlaying(wChop)) playWave(wChop, s, wChop.len, false);
-  highlightChop(); renderPads(); updateButtons(); updateTimes();
+  // tap in the top strip (by the marker numbers) = move the playhead there
+  if (y < 26 || hit < 0) {
+    wChop.ph = s; wChop.sel = -1;
+    if (isPlaying(wChop)) playWave(wChop, s, wChop.len, false);
+    wChop.draw(); updateButtons(); updateTimes(); return;
+  }
+  // tap on the wave = pick / hear a chop; the playhead stays where it is
+  if (hit === S.selChop) { playChop(hit); return; }
+  wChop.sel = -1; S.selChop = hit; S._mt = -1;
+  highlightChop(); renderPads(); updateButtons();
 };
 wChop.onSelect = () => updateButtons();
 // tapping a marker highlights the chop that starts there; tap it again to hear it
