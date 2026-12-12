@@ -179,7 +179,7 @@ h4{margin:4px 2px 6px;font-size:14px;color:var(--dim);font-weight:700;letter-spa
     </div>
     <div class="pads" id="pads"></div>
     <div class="row"><button class="acc" id="btnToSave">Name &amp; save chops ▸</button></div>
-    <p class="hint">Play it and hit TAP CHOP on each hit, or use Even slices / Find hits. Tap near a marker to select it, then drag or nudge it. Hit a pad to hear that chop.</p>
+    <p class="hint">Play it and hit TAP CHOP on each hit, or use Even slices / Find hits. Tap near a marker to select it, then drag or nudge it. Hit a pad, or tap the highlighted chop on the waveform, to hear it.</p>
   </section>
 
   <!-- ============ SAVE ============ -->
@@ -330,6 +330,7 @@ class Wave {
     const r = this.el.getBoundingClientRect(), d = window.devicePixelRatio || 1;
     if (!r.width) return;
     this.W = r.width; this.H = r.height;
+    this.G = 22; this.IW = Math.max(10, this.W - 2 * this.G);   // margin so nothing you grab sits on the screen edge
     this.cv.width = Math.round(r.width * d); this.cv.height = Math.round(r.height * d);
     this.g.setTransform(d, 0, 0, d, 0, 0); this.draw();
   }
@@ -349,8 +350,8 @@ class Wave {
     }
     this.mono = mono; this.pmin = mn; this.pmax = mx; this.B = B; this.gain = Math.min(8, 0.95 / peak);
   }
-  xToS(x) { return this.vs + (x / this.W) * (this.ve - this.vs); }
-  sToX(s) { return ((s - this.vs) / (this.ve - this.vs)) * this.W; }
+  xToS(x) { return this.vs + ((x - this.G) / this.IW) * (this.ve - this.vs); }
+  sToX(s) { return this.G + ((s - this.vs) / (this.ve - this.vs)) * this.IW; }
   clampView() {
     const span = Math.min(this.len, Math.max(64, this.ve - this.vs));
     this.vs = Math.max(0, Math.min(this.vs, this.len - span)); this.ve = this.vs + span;
@@ -369,6 +370,8 @@ class Wave {
     const zoomed = this.ve - this.vs < this.len - 1;
     const top = 20, bot = H - (zoomed ? 9 : 4), mid = (top + bot) / 2, amp = ((bot - top) / 2) * this.gain;
     g.fillStyle = "#16161b"; g.fillRect(0, 0, W, top - 2);
+    const G = this.G, IW = this.IW;
+    g.save(); g.beginPath(); g.rect(G, 0, IW, H); g.clip();
 
     // shaded areas
     if (this.mode === "src" && this.rin >= 0) {
@@ -379,9 +382,9 @@ class Wave {
 
     // center line + wave
     g.fillStyle = "#24242b"; g.fillRect(0, mid, W, 1);
-    const spp = (this.ve - this.vs) / W, mono = this.mono, B = this.B, n = this.len;
+    const spp = (this.ve - this.vs) / IW, mono = this.mono, B = this.B, n = this.len;
     g.fillStyle = "#cfd0da";
-    for (let x = 0; x < W; x++) {
+    for (let x = 0; x < IW; x++) {
       const s0 = this.vs + x * spp, s1 = s0 + spp; let lo = 1, hi = -1;
       if (spp >= B) {
         const k0 = Math.floor(s0 / B), k1 = Math.min(this.pmin.length, Math.ceil(s1 / B));
@@ -392,13 +395,14 @@ class Wave {
       }
       if (hi < lo) continue;
       const y1 = mid - hi * amp, h = Math.max(1, (hi - lo) * amp);
-      g.fillRect(x, Math.max(top, y1), 1, Math.min(h, bot - top));
+      g.fillRect(G + x, Math.max(top, y1), 1, Math.min(h, bot - top));
     }
 
+    g.restore();
     // markers / flags
     g.font = "bold 11px system-ui"; g.textAlign = "center";
     const flag = (s, color, label) => {
-      const x = this.sToX(s); if (x < -30 || x > W + 30) return;
+      const x = this.sToX(s); if (x < G - 1 || x > W - G + 1) return;
       g.fillStyle = color; g.fillRect(Math.round(x) - 0.5, top, 1.5, bot - top);
       const w = Math.max(18, g.measureText(label).width + 8), bx = Math.max(0, Math.min(W - w, x - w / 2));
       g.beginPath(); g.roundRect ? g.roundRect(bx, 2, w, 15, 4) : g.rect(bx, 2, w, 15); g.fill();
@@ -409,13 +413,13 @@ class Wave {
       if (this.rout >= 0) flag(this.rout, "#ffb020", "OUT");
     } else {
       // everything before marker 1 is left out of the chops
-      if (this.markers.length && this.markers[0] > 0) { g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(0, top, Math.max(0, this.sToX(this.markers[0])), bot - top); }
+      if (this.markers.length && this.markers[0] > 0) { g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(G, top, Math.max(0, this.sToX(this.markers[0]) - G), bot - top); }
       this.markers.forEach((m, i) => flag(m, i === this.sel ? "#ffffff" : "#ffb020", String(i + 1)));
     }
 
     // playhead
     const px = this.sToX(this.ph);
-    if (px >= 0 && px <= W) {
+    if (px >= G - 1 && px <= W - G + 1) {
       g.fillStyle = "#ff4b2b"; g.fillRect(Math.round(px) - 1, 0, 2, H);
       // handle to drag the playhead
       g.beginPath(); g.moveTo(px - 9, 0); g.lineTo(px + 9, 0); g.lineTo(px + 9, 9); g.lineTo(px, 17); g.lineTo(px - 9, 9); g.closePath(); g.fill();
@@ -465,18 +469,18 @@ class Wave {
         if (pts.size < 2) return;
         const [a, b] = [...pts.values()]; const d = Math.max(20, Math.abs(a - b)), mx = (a + b) / 2;
         const span = Math.min(this.len, Math.max(64, (drag.ve0 - drag.vs0) * (drag.d0 / d)));
-        this.vs = drag.cs - (mx / this.W) * span; this.ve = this.vs + span; this.clampView(); this.draw(); return;
+        this.vs = drag.cs - ((mx - this.G) / this.IW) * span; this.ve = this.vs + span; this.clampView(); this.draw(); return;
       }
       if (Math.abs(x - drag.x0) > 5) drag.moved = true;
       if (!drag.moved) return;
       const s = Math.round(Math.max(0, Math.min(this.len, this.xToS(x))));
       if (drag.t === "pan") {
-        const shift = -((x - drag.x0) / this.W) * (drag.ve0 - drag.vs0);
+        const shift = -((x - drag.x0) / this.IW) * (drag.ve0 - drag.vs0);
         this.vs = drag.vs0 + shift; this.ve = drag.ve0 + shift; this.clampView();
       } else if (drag.t === "ph") {
         this.ph = Math.min(this.len - 1, s); this.onScrub && this.onScrub();
         // pull the view along when dragging past the edge
-        if (x > this.W - 8 || x < 8) { const span = this.ve - this.vs, sh = span * 0.02 * (x < 8 ? -1 : 1); this.vs += sh; this.ve += sh; this.clampView(); }
+        if (x > this.W - this.G - 6 || x < this.G + 6) { const span = this.ve - this.vs, sh = span * 0.02 * (x < this.G + 6 ? -1 : 1); this.vs += sh; this.ve += sh; this.clampView(); }
       } else if (drag.t === "m") {
         const lo = drag.i > 0 ? this.markers[drag.i - 1] + 64 : 0, hi = (drag.i < this.markers.length - 1 ? this.markers[drag.i + 1] : this.len) - 64;
         this.markers[drag.i] = Math.max(lo, Math.min(hi, s));
@@ -492,6 +496,7 @@ class Wave {
       if (pts.size) return;
       const d = drag; drag = null;
       if (d.t === "pan" && !d.moved) { this.onTap && this.onTap(Math.round(this.xToS(X(e)))); return; }
+      if (d.t === "m" && !d.moved) { this.onMarkerTap && this.onMarkerTap(d.i); return; }
       if (d.moved) this.onEdit && this.onEdit(d);
     };
     el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
@@ -861,15 +866,24 @@ function highlightChop() {
 }
 
 wChop.onTap = s => {
-  wChop.ph = s; wChop.sel = -1; S.selChop = -1;
-  const b = bounds(); for (let i = 0; i < b.length - 1; i++) if (s >= b[i] && s < b[i + 1]) S.selChop = i;
+  const b = bounds(); let hit = -1;
+  for (let i = 0; i < b.length - 1; i++) if (s >= b[i] && s < b[i + 1]) hit = i;
+  // tap inside the highlighted chop: hear it (no need to scroll down to the pads)
+  if (hit >= 0 && hit === S.selChop) { if (isPlaying(wChop)) stopWave(); playChop(hit); return; }
+  wChop.ph = s; wChop.sel = -1; S.selChop = hit;
   if (isPlaying(wChop)) playWave(wChop, s, wChop.len, false);
   highlightChop(); renderPads(); updateButtons(); updateTimes();
 };
 wChop.onSelect = () => updateButtons();
+// tapping a marker highlights the chop that starts there; tap it again to hear it
+wChop.onMarkerTap = i => {
+  if (S.selChop === i && S._mt === i) { playChop(i); return; }
+  S.selChop = i; S._mt = i; highlightChop(); renderPads(); updateButtons();
+};
 wChop.onEdit = d => {
   if (d.t === "ph") { updateTimes(); if (d.wasPlaying) playWave(wChop, wChop.ph, wChop.len, false); return; }
   if (d.t === "m" && S.zero && S.markers[d.i] > 0) S.markers[d.i] = zeroSnap(wChop.mono, S.markers[d.i]);
+  if (d.t === "m") S.selChop = d.i;
   chopsChanged();
 };
 wChop.onScrub = () => updateTimes();
@@ -913,7 +927,7 @@ function nudge(ms) {
     while (j > lo && j < hi && !((m[j - 1] <= 0 && m[j] > 0) || (m[j - 1] >= 0 && m[j] < 0))) j += dir;
     p = Math.max(lo, Math.min(hi, j));
   } else if (S.zero) p = zeroSnap(wChop.mono, p, 100);
-  S.markers[i] = p; chopsChanged();
+  S.markers[i] = p; S.selChop = i; chopsChanged();
   // audition the chop that starts at this marker
   playChop(i);
 }
@@ -929,6 +943,7 @@ function playChop(idx) {
   if (voices[idx]) { try { voices[idx].stop(); } catch (e) {} }
   const s = c.createBufferSource(); s.buffer = S.chop; s.connect(c.destination);
   s.start(0, b[idx] / sr, (b[idx + 1] - b[idx]) / sr); voices[idx] = s;
+  if (S.selChop !== idx) { S.selChop = idx; highlightChop(); $$("#pads .pad.sel").forEach(x => x.classList.remove("sel")); const pe = $(`.pad[data-idx="${idx}"]`); if (pe) pe.classList.add("sel"); }
   const el = $(`.pad[data-idx="${idx}"]`);
   if (el) { el.classList.add("hit"); s.onended = () => { if (voices[idx] === s) { delete voices[idx]; el.classList.remove("hit"); } }; }
 }
@@ -1586,6 +1601,17 @@ async function restoreSession() {
   } catch (e) { console.warn("restore failed", e); return false; }
   finally { restoring = false; }
 }
+
+/* ---------------- back swipe: don't exit by accident ---------------- */
+let backT = 0;
+history.replaceState({ sg: "base" }, ""); history.pushState({ sg: "top" }, "");
+window.addEventListener("popstate", () => {
+  const open = $$(".modal.open");
+  if (open.length) { open.forEach(m => m.classList.remove("open")); history.pushState({ sg: "top" }, ""); return; }
+  if (Date.now() - backT < 2000) { saveSession(true); history.back(); return; }   // second swipe: really leave
+  backT = Date.now(); history.pushState({ sg: "top" }, "");
+  toast("Swipe back again to close SampleGrab");
+});
 
 /* ---------------- start ---------------- */
 updateButtons(); renderPads();
